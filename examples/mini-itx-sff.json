@@ -1,0 +1,1469 @@
+{
+  "format": "pc-case-spec",
+  "version": 1,
+  "generator": "PC-Case-Generator Editor 0.1",
+  "created": "2026-12-19T13:45:38.353Z",
+  "units": "mm",
+  "coordinate_system": {
+    "x": "Breite: links -> rechts (von vorne gesehen)",
+    "y": "Tiefe: vorne -> hinten (Front = kleines y)",
+    "z": "Höhe: unten -> oben",
+    "handedness": "rechtshändig, Z oben"
+  },
+  "conventions": {
+    "mounting_hole_normal": "zeigt von der Komponente weg zur tragenden Struktur (dort sitzt Wand/Halter/Abstandsbolzen)",
+    "opening_normal": "zeigt aus der Komponente heraus zur Wand, die an dieser Stelle einen Ausschnitt braucht",
+    "rect_opening": "width entlang u, height entlang normal x u",
+    "world_axes": "lokale Achsen der Komponente in Weltkoordinaten (Spalten der Rotationsmatrix)",
+    "hole_patterns": "Richtwerte nach Standard, vor Fertigung prüfen"
+  },
+  "case": {
+    "name": "Mini-ITX SFF",
+    "style": "panels",
+    "clearance_mm": 6,
+    "cable_space_mm": 15,
+    "side_window": true,
+    "window_side": "links (-X)",
+    "feet_height_mm": 8,
+    "dust_filters": true,
+    "ventilation": "Mesh-Front, Lochraster oben",
+    "notes": ""
+  },
+  "manufacturing": {
+    "input": {
+      "method": "print",
+      "print": {
+        "material": "PETG",
+        "nozzle": 0.4,
+        "bed": [
+          256,
+          256,
+          256
+        ],
+        "insert": "Einpressmutter M3 (Heat-Set)"
+      },
+      "sheet": {
+        "material": "steel",
+        "finish": "Pulverbeschichtet"
+      }
+    },
+    "computed": {
+      "method": "print",
+      "material": "PETG",
+      "material_note": "Guter Allrounder, zäh, ausreichend hitzefest für die meisten PCs.",
+      "heat_deflection_c": 70,
+      "panel_thickness": 3.6,
+      "tray_thickness": 4.4,
+      "frame_profile": {
+        "shape": "square",
+        "size": 14,
+        "wall": 1.6
+      },
+      "rib": {
+        "height": 10.8,
+        "thickness": 1.2
+      },
+      "fasteners": {
+        "type": "Einpressmutter M3 (Heat-Set)",
+        "insert_hole_d": 4,
+        "insert_depth": 5.7,
+        "boss_outer_d": 8,
+        "clearance_hole_m3": 3.4,
+        "standoff_height": 6.35
+      },
+      "print_settings": {
+        "nozzle": 0.4,
+        "layer_height": 0.2,
+        "perimeters": 4,
+        "infill": "25–40 % Gyroid",
+        "orientation": "Platten flach drucken, Lastpfade in XY-Ebene legen"
+      },
+      "bed_size": [
+        256,
+        256,
+        256
+      ],
+      "oversize_parts": [
+        {
+          "part": "Seitenwand (Y×Z)",
+          "size": [
+            293.2,
+            308.2
+          ],
+          "pieces": 4
+        },
+        {
+          "part": "Front/Rückwand (X×Z)",
+          "size": [
+            197.15,
+            308.2
+          ],
+          "pieces": 2
+        },
+        {
+          "part": "Boden/Deckel (X×Y)",
+          "size": [
+            197.15,
+            293.2
+          ],
+          "pieces": 2
+        }
+      ],
+      "general_rules": [
+        "Mindest-Wandstärke 3 Perimeter",
+        "Überhänge ≤ 45° oder Stützstruktur einplanen",
+        "Schraubdome mit Rippen an Wand anbinden",
+        "Bohrungen +0.2 mm Toleranz"
+      ],
+      "warnings": [
+        "3 Plattentyp(en) größer als das Druckbett: in Segmente mit Schwalbenschwanz- oder Schraubverbindung teilen."
+      ]
+    }
+  },
+  "components": [
+    {
+      "id": "motherboard-1-bjr3",
+      "type": "motherboard",
+      "type_label": "Mainboard",
+      "label": "Mainboard",
+      "params": {
+        "formFactor": "Mini-ITX",
+        "componentHeight": 35,
+        "mass": 0.8
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          140
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          0,
+          0,
+          140
+        ],
+        "size": [
+          1.6,
+          170,
+          170
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -0.8,
+            -85,
+            55
+          ],
+          "max": [
+            0.8,
+            85,
+            225
+          ]
+        }
+      },
+      "mass_kg": 0.8,
+      "heat_w": 60,
+      "mounting_holes": [
+        {
+          "position": [
+            0.8,
+            74.84,
+            218.65
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            0.8,
+            51.98,
+            61.17
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            0.8,
+            -80.1,
+            218.65
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            0.8,
+            -80.1,
+            61.17
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        }
+      ],
+      "openings": [
+        {
+          "shape": "rect",
+          "role": "io_shield",
+          "center": [
+            -20.8,
+            85,
+            137.63
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "u": [
+            1,
+            0,
+            0
+          ],
+          "width": 44.45,
+          "height": 158.75
+        },
+        {
+          "shape": "rect",
+          "role": "expansion_slots",
+          "center": [
+            -68.3,
+            85,
+            47.18
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "u": [
+            1,
+            0,
+            0
+          ],
+          "width": 115,
+          "height": 20.32,
+          "slots": 1,
+          "slot_pitch": 20.32
+        }
+      ],
+      "keepouts": [
+        {
+          "role": "mainboard_components",
+          "hard": false,
+          "center": [
+            -18.3,
+            0,
+            140
+          ],
+          "size": [
+            35,
+            170,
+            170
+          ],
+          "axes": {
+            "x": [
+              1,
+              0,
+              0
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              0,
+              0,
+              1
+            ]
+          },
+          "aabb": {
+            "min": [
+              -35.8,
+              -85,
+              55
+            ],
+            "max": [
+              -0.8,
+              85,
+              225
+            ]
+          }
+        }
+      ],
+      "airflow": [],
+      "info": {
+        "slots": 1,
+        "board_w": 170,
+        "board_d": 170
+      }
+    },
+    {
+      "id": "gpu-2-4oi3",
+      "type": "gpu",
+      "type_label": "Grafikkarte",
+      "label": "Grafikkarte",
+      "params": {
+        "preset": "RTX 4070 Founders (244×112×40)",
+        "length": 244,
+        "height": 112,
+        "thickness": 40,
+        "mass": 1,
+        "tdp": 200
+      },
+      "transform": {
+        "position": [
+          -61.8,
+          -37,
+          57.5
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          -61.8,
+          -37,
+          57.5
+        ],
+        "size": [
+          112,
+          244,
+          40
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -117.8,
+            -159,
+            37.5
+          ],
+          "max": [
+            -5.8,
+            85,
+            77.5
+          ]
+        }
+      },
+      "mass_kg": 1,
+      "heat_w": 200,
+      "mounting_holes": [
+        {
+          "position": [
+            -119.8,
+            81,
+            67.34
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "thread": "M3 / 6-32",
+          "role": "bracket_screw",
+          "clearance_d": 3.5
+        },
+        {
+          "position": [
+            -119.8,
+            81,
+            47.02
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "thread": "M3 / 6-32",
+          "role": "bracket_screw",
+          "clearance_d": 3.5
+        }
+      ],
+      "openings": [],
+      "keepouts": [
+        {
+          "role": "gpu_intake_air",
+          "hard": false,
+          "center": [
+            -61.8,
+            -37,
+            27.5
+          ],
+          "size": [
+            112,
+            244,
+            20
+          ],
+          "axes": {
+            "x": [
+              1,
+              0,
+              0
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              0,
+              0,
+              1
+            ]
+          },
+          "aabb": {
+            "min": [
+              -117.8,
+              -159,
+              17.5
+            ],
+            "max": [
+              -5.8,
+              85,
+              37.5
+            ]
+          }
+        },
+        {
+          "role": "gpu_power_connector",
+          "hard": false,
+          "center": [
+            -135.3,
+            -37,
+            57.5
+          ],
+          "size": [
+            35,
+            70,
+            40
+          ],
+          "axes": {
+            "x": [
+              1,
+              0,
+              0
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              0,
+              0,
+              1
+            ]
+          },
+          "aabb": {
+            "min": [
+              -152.8,
+              -72,
+              37.5
+            ],
+            "max": [
+              -117.8,
+              -2,
+              77.5
+            ]
+          }
+        }
+      ],
+      "airflow": [
+        {
+          "position": [
+            -61.8,
+            -37,
+            37.5
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "kind": "intake"
+        }
+      ],
+      "info": {
+        "slots_used": 2
+      }
+    },
+    {
+      "id": "cooler-3-t048",
+      "type": "cooler",
+      "type_label": "CPU-Kühler",
+      "label": "CPU-Kühler",
+      "params": {
+        "preset": "Low-Profile 47 mm",
+        "height": 47,
+        "width": 95,
+        "depth": 95,
+        "mass": 1
+      },
+      "transform": {
+        "position": [
+          -31.3,
+          -10,
+          150
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          -31.3,
+          -10,
+          150
+        ],
+        "size": [
+          47,
+          95,
+          95
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -54.8,
+            -57.5,
+            102.5
+          ],
+          "max": [
+            -7.8,
+            37.5,
+            197.5
+          ]
+        }
+      },
+      "mass_kg": 1,
+      "heat_w": 0,
+      "mounting_holes": [],
+      "openings": [],
+      "keepouts": [],
+      "airflow": [
+        {
+          "position": [
+            -31.3,
+            -57.5,
+            150
+          ],
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "kind": "through"
+        }
+      ]
+    },
+    {
+      "id": "psu-4-xndw",
+      "type": "psu",
+      "type_label": "Netzteil",
+      "label": "Netzteil",
+      "params": {
+        "formFactor": "SFX",
+        "depth": 100,
+        "fanSide": "oben",
+        "mass": 2
+      },
+      "transform": {
+        "position": [
+          -40,
+          35,
+          266.75
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          -40,
+          35,
+          266.75
+        ],
+        "size": [
+          125,
+          100,
+          63.5
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -102.5,
+            -15,
+            235
+          ],
+          "max": [
+            22.5,
+            85,
+            298.5
+          ]
+        }
+      },
+      "mass_kg": 2,
+      "heat_w": 60,
+      "mounting_holes": [
+        {
+          "position": [
+            -93.5,
+            85,
+            292.5
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "6-32 UNC",
+          "role": "screw",
+          "clearance_d": 3.8
+        },
+        {
+          "position": [
+            13.5,
+            85,
+            292.5
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "6-32 UNC",
+          "role": "screw",
+          "clearance_d": 3.8
+        },
+        {
+          "position": [
+            13.5,
+            85,
+            241
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "6-32 UNC",
+          "role": "screw",
+          "clearance_d": 3.8
+        },
+        {
+          "position": [
+            -81.5,
+            85,
+            241
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "6-32 UNC",
+          "role": "screw",
+          "clearance_d": 3.8
+        }
+      ],
+      "openings": [
+        {
+          "shape": "rect",
+          "role": "psu_rear",
+          "center": [
+            -40,
+            85,
+            266.75
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "u": [
+            1,
+            0,
+            0
+          ],
+          "width": 107,
+          "height": 51.5
+        },
+        {
+          "shape": "circle",
+          "role": "psu_fan",
+          "center": [
+            -40,
+            35,
+            298.5
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "diameter": 90
+        }
+      ],
+      "keepouts": [
+        {
+          "role": "psu_cables",
+          "hard": false,
+          "center": [
+            -40,
+            -35,
+            266.75
+          ],
+          "size": [
+            125,
+            40,
+            63.5
+          ],
+          "axes": {
+            "x": [
+              1,
+              0,
+              0
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              0,
+              0,
+              1
+            ]
+          },
+          "aabb": {
+            "min": [
+              -102.5,
+              -55,
+              235
+            ],
+            "max": [
+              22.5,
+              -15,
+              298.5
+            ]
+          }
+        }
+      ],
+      "airflow": [
+        {
+          "position": [
+            -40,
+            35,
+            298.5
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ],
+          "kind": "intake"
+        }
+      ]
+    },
+    {
+      "id": "fan-5-n8tr",
+      "type": "fan",
+      "type_label": "Lüfter",
+      "label": "Hecklüfter",
+      "params": {
+        "size": "92",
+        "thickness": 25,
+        "mountSide": "hinten (+Y)",
+        "airflow": "nach +Y"
+      },
+      "transform": {
+        "position": [
+          -95,
+          72.5,
+          150
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          -95,
+          72.5,
+          150
+        ],
+        "size": [
+          92,
+          25,
+          92
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -141,
+            60,
+            104
+          ],
+          "max": [
+            -49,
+            85,
+            196
+          ]
+        }
+      },
+      "mass_kg": 0.13,
+      "heat_w": 2,
+      "mounting_holes": [
+        {
+          "position": [
+            -136.25,
+            85,
+            108.75
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -53.75,
+            85,
+            108.75
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -53.75,
+            85,
+            191.25
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -136.25,
+            85,
+            191.25
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        }
+      ],
+      "openings": [
+        {
+          "shape": "circle",
+          "role": "fan",
+          "center": [
+            -95,
+            85,
+            150
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "diameter": 88
+        }
+      ],
+      "keepouts": [],
+      "airflow": [
+        {
+          "position": [
+            -95,
+            60,
+            150
+          ],
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "kind": "fan"
+        }
+      ]
+    },
+    {
+      "id": "fan-6-1jvn",
+      "type": "fan",
+      "type_label": "Lüfter",
+      "label": "Frontlüfter",
+      "params": {
+        "size": "120",
+        "thickness": 25,
+        "mountSide": "vorne (-Y)",
+        "airflow": "nach +Y"
+      },
+      "transform": {
+        "position": [
+          -60,
+          -176.5,
+          120
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          -60,
+          -176.5,
+          120
+        ],
+        "size": [
+          120,
+          25,
+          120
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -120,
+            -189,
+            60
+          ],
+          "max": [
+            0,
+            -164,
+            180
+          ]
+        }
+      },
+      "mass_kg": 0.13,
+      "heat_w": 2,
+      "mounting_holes": [
+        {
+          "position": [
+            -112.5,
+            -189,
+            67.5
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "thread": "Lüfterschraube / M4",
+          "role": "screw",
+          "clearance_d": 4.4
+        },
+        {
+          "position": [
+            -7.5,
+            -189,
+            67.5
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "thread": "Lüfterschraube / M4",
+          "role": "screw",
+          "clearance_d": 4.4
+        },
+        {
+          "position": [
+            -7.5,
+            -189,
+            172.5
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "thread": "Lüfterschraube / M4",
+          "role": "screw",
+          "clearance_d": 4.4
+        },
+        {
+          "position": [
+            -112.5,
+            -189,
+            172.5
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "thread": "Lüfterschraube / M4",
+          "role": "screw",
+          "clearance_d": 4.4
+        }
+      ],
+      "openings": [
+        {
+          "shape": "circle",
+          "role": "fan",
+          "center": [
+            -60,
+            -189,
+            120
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "diameter": 116
+        }
+      ],
+      "keepouts": [],
+      "airflow": [
+        {
+          "position": [
+            -60,
+            -189,
+            120
+          ],
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "kind": "fan"
+        }
+      ]
+    }
+  ],
+  "derived": {
+    "components_aabb": {
+      "min": [
+        -152.8,
+        -189,
+        17.5
+      ],
+      "max": [
+        25.15,
+        85,
+        298.5
+      ]
+    },
+    "interior_aabb": {
+      "min": [
+        -158.8,
+        -195,
+        11.5
+      ],
+      "max": [
+        31.15,
+        91,
+        304.5
+      ]
+    },
+    "interior_size": [
+      189.95,
+      286,
+      293
+    ],
+    "exterior_aabb": {
+      "min": [
+        -162.4,
+        -198.6,
+        -0.1
+      ],
+      "max": [
+        34.75,
+        94.6,
+        308.1
+      ]
+    },
+    "exterior_size": [
+      197.15,
+      293.2,
+      308.2
+    ],
+    "volume_l": 17.82,
+    "total_component_mass_kg": 5.06,
+    "total_heat_w": 324,
+    "airflow": {
+      "intake_fans": 1,
+      "exhaust_fans": 1
+    },
+    "tray_and_cable_space": [
+      {
+        "owner": "motherboard-1-bjr3",
+        "center": [
+          12.98,
+          0,
+          140
+        ],
+        "size": [
+          24.35,
+          170,
+          170
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            0.8,
+            -85,
+            55
+          ],
+          "max": [
+            25.15,
+            85,
+            225
+          ]
+        }
+      }
+    ],
+    "collisions": [],
+    "warnings": [
+      "3 Plattentyp(en) größer als das Druckbett: in Segmente mit Schwalbenschwanz- oder Schraubverbindung teilen."
+    ]
+  },
+  "editor_state": {
+    "settings": {
+      "name": "Mini-ITX SFF",
+      "style": "panels",
+      "clearance": 6,
+      "cableSpace": 15,
+      "sideWindow": true,
+      "windowSide": "links (-X)",
+      "feetHeight": 8,
+      "dustFilters": true,
+      "ventilation": "Mesh-Front, Lochraster oben",
+      "notes": "",
+      "manufacturing": {
+        "method": "print",
+        "print": {
+          "material": "PETG",
+          "nozzle": 0.4,
+          "bed": [
+            256,
+            256,
+            256
+          ],
+          "insert": "Einpressmutter M3 (Heat-Set)"
+        },
+        "sheet": {
+          "material": "steel",
+          "finish": "Pulverbeschichtet"
+        }
+      }
+    },
+    "components": [
+      {
+        "id": "motherboard-1-bjr3",
+        "type": "motherboard",
+        "label": "Mainboard",
+        "params": {
+          "formFactor": "Mini-ITX",
+          "componentHeight": 35,
+          "mass": 0.8
+        },
+        "position": [
+          0,
+          0,
+          140
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "gpu-2-4oi3",
+        "type": "gpu",
+        "label": "Grafikkarte",
+        "params": {
+          "preset": "RTX 4070 Founders (244×112×40)",
+          "length": 244,
+          "height": 112,
+          "thickness": 40,
+          "mass": 1,
+          "tdp": 200
+        },
+        "position": [
+          -61.8,
+          -37,
+          57.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "cooler-3-t048",
+        "type": "cooler",
+        "label": "CPU-Kühler",
+        "params": {
+          "preset": "Low-Profile 47 mm",
+          "height": 47,
+          "width": 95,
+          "depth": 95,
+          "mass": 1
+        },
+        "position": [
+          -31.3,
+          -10,
+          150
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "psu-4-xndw",
+        "type": "psu",
+        "label": "Netzteil",
+        "params": {
+          "formFactor": "SFX",
+          "depth": 100,
+          "fanSide": "oben",
+          "mass": 2
+        },
+        "position": [
+          -40,
+          35,
+          266.75
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "fan-5-n8tr",
+        "type": "fan",
+        "label": "Hecklüfter",
+        "params": {
+          "size": "92",
+          "thickness": 25,
+          "mountSide": "hinten (+Y)",
+          "airflow": "nach +Y"
+        },
+        "position": [
+          -95,
+          72.5,
+          150
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "fan-6-1jvn",
+        "type": "fan",
+        "label": "Frontlüfter",
+        "params": {
+          "size": "120",
+          "thickness": 25,
+          "mountSide": "vorne (-Y)",
+          "airflow": "nach +Y"
+        },
+        "position": [
+          -60,
+          -176.5,
+          120
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  }
+}
