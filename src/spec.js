@@ -1,15 +1,17 @@
 // Erzeugt die "pc-case-spec" JSON aus dem Editor-Zustand.
 // Läuft im Browser und in Node (nutzt nur die Mathe-Klassen von three.js).
 import { Matrix4, Euler, Vector3, Quaternion, MathUtils } from 'three';
-import { LIBRARY, buildComponent, MB_STANDOFF } from './library.js';
-import { computeManufacturing } from './manufacturing.js';
+import { LIBRARY, buildComponent, MB_STANDOFF, CABLES } from './library.js';
+import { computeManufacturing, estimateMaterial, PROFILES } from './manufacturing.js';
+import { analyseCables, analyseThermal, analyseStability, analyseCompat } from './analysis.js';
 
 export const SPEC_FORMAT = 'pc-case-spec';
-export const SPEC_VERSION = 1;
+export const SPEC_VERSION = 2;
+export const SCHEMA_URL = 'schema/pc-case-spec.schema.json';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const v2a = (v) => [r2(v.x), r2(v.y), r2(v.z)];
-const unit = (v) => [Math.round(v.x * 1e4) / 1e4, Math.round(v.y * 1e4) / 1e4, Math.round(v.z * 1e4) / 1e4].map((x) => (Object.is(x, -0) ? 0 : x));
+const unit = (v) => [v.x, v.y, v.z].map((x) => Math.round(x * 1e4) / 1e4).map((x) => (Object.is(x, -0) ? 0 : x));
 
 export function compMatrix(comp) {
   const q = new Quaternion().setFromEuler(new Euler(
@@ -24,7 +26,7 @@ function makeObb(M, center, size) {
   return { c, axes, half: size.map((s) => s / 2), size };
 }
 
-function obbAabb(o) {
+export function obbAabb(o) {
   const ext = [0, 1, 2].map((i) => o.axes.reduce((s, a, k) => s + Math.abs(a.getComponent(i)) * o.half[k], 0));
   return { min: [o.c.x - ext[0], o.c.y - ext[1], o.c.z - ext[2]], max: [o.c.x + ext[0], o.c.y + ext[1], o.c.z + ext[2]] };
 }
@@ -76,36 +78,35 @@ function obbJson(o) {
 
 const KEEP_IGNORE = { mainboard_components: ['cooler', 'gpu'] };
 
-export function buildSpec(state) {
-  const { settings, components } = state;
-  const resolved = components.map(resolveComponent);
-  const collisions = [];
-  const warnings = [];
+/** Wandaufbau (Abstand Innenraum → Außenkante) je Bauweise. */
+export function wallOffset(settings, mfg) {
+  if (settings.style === 'panels') return mfg.method === 'print' ? mfg.panel_thickness : mfg.chassis_thickness;
+  if (settings.style === 'profile') return (PROFILES[settings.profile?.size] || PROFILES['2020']).size;
+  return mfg.frame_profile.size;
+}
 
-  // Kabelraum hinter dem Mainboard-Tray als harter Freiraum
+/** Kern: Kollisionen, Hüllmaße und Fertigung für ein Einstellungs-Set. */
+function computeCore(settings, resolved) {
+  const collisions = [];
   const derivedKeepouts = [];
   for (const r of resolved) {
     if (r.comp.type !== 'motherboard') continue;
     const depth = MB_STANDOFF + 3 + settings.cableSpace;
     const s = r.built.size;
-    derivedKeepouts.push({
-      owner: r.comp.id, role: 'tray_and_cable_space', hard: true,
-      obb: makeObb(r.M, [s[0] / 2 + depth / 2, 0, 0], [depth, s[1], s[2]]),
-    });
+    derivedKeepouts.push({ owner: r.comp.id, role: 'tray_and_cable_space', hard: true, obb: makeObb(r.M, [s[0] / 2 + depth / 2, 0, 0], [depth, s[1], s[2]]) });
   }
 
-  // Kollisionen
-  const solid = resolved.filter((r) => !r.def.isKeepout);
-  const keepComps = resolved.filter((r) => r.def.isKeepout);
+  const internal = resolved.filter((r) => !r.def.external);
+  const solid = internal.filter((r) => !r.def.isKeepout);
+  const keepComps = internal.filter((r) => r.def.isKeepout);
   for (let i = 0; i < solid.length; i++) {
     for (let j = i + 1; j < solid.length; j++) {
       const pen = obbOverlap(solid[i].obb, solid[j].obb);
       if (pen) collisions.push({ severity: 'error', a: solid[i].comp.id, b: solid[j].comp.id, kind: 'component_overlap', depth_mm: r2(pen) });
     }
     for (const k of keepComps) {
-      if (!k.comp.params.hard && k.comp.params.hard !== undefined) continue;
       const pen = obbOverlap(solid[i].obb, k.obb);
-      if (pen) collisions.push({ severity: 'error', a: solid[i].comp.id, b: k.comp.id, kind: 'keepout_violation', depth_mm: r2(pen) });
+      if (pen) collisions.push({ severity: k.comp.params.hard === false ? 'warning' : 'error', a: solid[i].comp.id, b: k.comp.id, kind: k.comp.params.hard === false ? 'soft_keepout:user' : 'keepout_violation', depth_mm: r2(pen) });
     }
     for (const dk of derivedKeepouts) {
       if (dk.owner === solid[i].comp.id) continue;
@@ -121,19 +122,16 @@ export function buildSpec(state) {
       }
     }
   }
-  for (const k of keepComps) {
-    if (k.comp.params.hard === false) {
-      for (const s of solid) {
-        const pen = obbOverlap(s.obb, k.obb);
-        if (pen) collisions.push({ severity: 'warning', a: s.comp.id, b: k.comp.id, kind: 'soft_keepout:user', depth_mm: r2(pen) });
-      }
-    }
+  // Außenteile untereinander
+  const ext = resolved.filter((r) => r.def.external);
+  for (let i = 0; i < ext.length; i++) for (let j = i + 1; j < ext.length; j++) {
+    const pen = obbOverlap(ext[i].obb, ext[j].obb);
+    if (pen) collisions.push({ severity: 'error', a: ext[i].comp.id, b: ext[j].comp.id, kind: 'component_overlap', depth_mm: r2(pen) });
   }
 
-  // Innenraum / Außenmaße
   const boxes = [
-    ...resolved.map((r) => obbAabb(r.obb)),
-    ...resolved.flatMap((r) => r.keepouts.filter((k) => k.role !== 'mainboard_components').map((k) => obbAabb(k.obb))),
+    ...internal.map((r) => obbAabb(r.obb)),
+    ...internal.flatMap((r) => r.keepouts.filter((k) => k.role !== 'mainboard_components').map((k) => obbAabb(k.obb))),
     ...derivedKeepouts.map((k) => obbAabb(k.obb)),
   ];
   const compBox = unionAabb(boxes);
@@ -141,41 +139,69 @@ export function buildSpec(state) {
   const interior = { min: compBox.min.map((v) => v - c), max: compBox.max.map((v) => v + c) };
   const innerSize = [0, 1, 2].map((i) => interior.max[i] - interior.min[i]);
   const totalMass = resolved.reduce((s, r) => s + (r.built.mass || 0), 0);
-  const totalHeat = resolved.reduce((s, r) => s + (r.built.heat || 0), 0);
   const hot = resolved.some((r) => ['gpu', 'psu'].includes(r.comp.type));
 
-  // Fertigung zuerst mit Innenmaßen, dann Außenmaße mit der berechneten Wandstärke
   let mfg = computeManufacturing(settings.manufacturing, innerSize, totalMass, { hotComponents: hot });
-  // Wandaufbau wie im Generator: Platten-Bauweise = Wandstärke, Rahmen/Hybrid = Profilstärke
-  const wall = settings.style === 'panels'
-    ? (mfg.method === 'print' ? mfg.panel_thickness : mfg.chassis_thickness)
-    : mfg.frame_profile.size;
+  const wall = wallOffset(settings, mfg);
+  const feet = settings.feetHeight || 0;
   const extSize = innerSize.map((s) => s + 2 * wall);
-  extSize[2] += settings.feetHeight;
+  extSize[2] += feet;
   mfg = computeManufacturing(settings.manufacturing, extSize, totalMass, { hotComponents: hot });
   const exterior = {
-    min: [interior.min[0] - wall, interior.min[1] - wall, interior.min[2] - wall - settings.feetHeight],
+    min: [interior.min[0] - wall, interior.min[1] - wall, interior.min[2] - wall - feet],
     max: interior.max.map((v) => v + wall),
   };
+  const material = estimateMaterial(mfg.method === 'mixed' ? mfg : mfg, extSize, settings.style);
+  return { collisions, derivedKeepouts, compBox, interior, innerSize, exterior, extSize, mfg, totalMass, wall, material };
+}
 
-  // Luftstrom-Heuristik
+export function buildSpec(state) {
+  const { settings, components } = state;
+  const resolved = components.map(resolveComponent);
+  const core = computeCore(settings, resolved);
+  const { collisions, derivedKeepouts, compBox, interior, innerSize, exterior, extSize, mfg, totalMass, material } = core;
+  const warnings = [];
+  const totalHeat = resolved.reduce((s, r) => s + (r.built.heat || 0), 0);
+
   const centerV = new Vector3(...[0, 1, 2].map((i) => (interior.min[i] + interior.max[i]) / 2));
-  let intake = 0, exhaust = 0;
-  for (const r of resolved) {
-    if (!['fan', 'radiator'].includes(r.comp.type)) continue;
-    for (const a of r.built.airflow || []) {
-      const p = r.P(a.p), d = r.N(a.dir);
-      const n = r.comp.type === 'radiator' ? Number(r.comp.params.fans) || 1 : 1;
-      if (d.dot(new Vector3().subVectors(centerV, p)) > 0) intake += n; else exhaust += n;
-    }
-  }
+  const thermal = analyseThermal(resolved, centerV, settings);
+  const cables = analyseCables(resolved, settings);
+  const shellMass = mfg.method === 'print' ? (material.grams || 0) / 1000 : (mfg.estimated_sheet_mass_kg || 0);
+  const stability = analyseStability(resolved, exterior, shellMass);
 
   const types = new Set(components.map((x) => x.type));
   if (!types.has('motherboard')) warnings.push('Kein Mainboard platziert.');
   if (!types.has('psu')) warnings.push('Kein Netzteil platziert.');
-  if (types.has('gpu') && intake + exhaust === 0) warnings.push('Grafikkarte ohne Gehäuselüfter: Luftstrom prüfen.');
-  if (intake + exhaust > 0 && intake === 0) warnings.push('Nur Abluft-Lüfter: Unterdruck, Staub kommt durch alle Spalten.');
+  if (types.has('gpu') && thermal.intake_fans + thermal.exhaust_fans === 0) warnings.push('Grafikkarte ohne Gehäuselüfter: Luftstrom prüfen.');
+  if (thermal.intake_fans + thermal.exhaust_fans > 0 && thermal.intake_fans === 0) warnings.push('Nur Abluft-Lüfter: Unterdruck, Staub kommt durch alle Spalten.');
   warnings.push(...mfg.warnings);
+
+  const derived = {
+    components_aabb: roundBox(compBox),
+    interior_aabb: roundBox(interior),
+    interior_size: innerSize.map(r2),
+    exterior_aabb: roundBox(exterior),
+    exterior_size: extSize.map(r2),
+    volume_l: r2((extSize[0] * extSize[1] * extSize[2]) / 1e6),
+    total_component_mass_kg: r2(totalMass),
+    total_heat_w: totalHeat,
+    airflow: { intake_fans: thermal.intake_fans, exhaust_fans: thermal.exhaust_fans },
+    thermal,
+    cables,
+    stability,
+    material_estimate: material,
+    tray_and_cable_space: derivedKeepouts.map((k) => ({ owner: k.owner, ...obbJson(k.obb) })),
+    collisions,
+    warnings,
+  };
+  derived.checks = analyseCompat(resolved, settings, derived);
+  if (settings.target?.enabled) {
+    const t = settings.target;
+    derived.target = {
+      max_size: [t.maxWidth, t.maxDepth, t.maxHeight], max_volume_l: t.maxVolume,
+      ok: !derived.checks.some((c) => c.rule.startsWith('target_')),
+    };
+  }
 
   const compJson = resolved.map((r) => {
     const out = {
@@ -184,6 +210,9 @@ export function buildSpec(state) {
       type_label: r.def.label,
       label: r.comp.label,
       params: r.comp.params,
+      ...(r.comp.groupId ? { group: r.comp.groupId } : {}),
+      external: !!r.def.external,
+      mount_method: r.built.mount,
       transform: { position: r.comp.position.map(r2), rotation_deg: r.comp.rotation.map(r2), euler_order: 'XYZ' },
       world: obbJson(r.obb),
       mass_kg: r2(r.built.mass || 0),
@@ -198,7 +227,8 @@ export function buildSpec(state) {
         ...(o.slots ? { slots: o.slots, slot_pitch: o.slot_pitch } : {}),
       })),
       keepouts: r.keepouts.map((k) => ({ role: k.role, hard: !!k.hard, ...obbJson(k.obb) })),
-      airflow: (r.built.airflow || []).map((a) => ({ position: v2a(r.P(a.p)), direction: unit(r.N(a.dir)), kind: a.kind })),
+      airflow: r.built.airflow.map((a) => ({ position: v2a(r.P(a.p)), direction: unit(r.N(a.dir)), kind: a.kind, ...(a.cfm ? { cfm: a.cfm } : {}) })),
+      ports: r.built.ports.map((p) => ({ kind: p.kind, label: CABLES[p.kind]?.label || p.kind, dir: p.dir, position: v2a(r.P(p.p)) })),
     };
     if (r.def.isKeepout) out.keepout = { hard: r.comp.params.hard !== false, purpose: r.comp.params.purpose };
     if (r.built.info) out.info = r.built.info;
@@ -206,10 +236,23 @@ export function buildSpec(state) {
     return out;
   });
 
+  // Varianten (gleiche Komponenten, andere Fertigung/Bauweise)
+  const variants = (state.variants || []).map((v) => {
+    const s = { ...settings, ...v.overrides, manufacturing: v.overrides.manufacturing || settings.manufacturing };
+    const vc = computeCore(s, resolved);
+    return {
+      id: v.id, name: v.name,
+      case_overrides: { style: s.style, design: s.design, fixing: s.fixing, profile: s.profile },
+      manufacturing: { input: s.manufacturing, computed: vc.mfg },
+      summary: { exterior_size: vc.extSize.map(r2), volume_l: r2(vc.extSize.reduce((a, b) => a * b, 1) / 1e6), material_estimate: vc.material },
+    };
+  });
+
   return {
+    $schema: SCHEMA_URL,
     format: SPEC_FORMAT,
     version: SPEC_VERSION,
-    generator: 'PC-Case-Generator Editor 0.1',
+    generator: 'PC-Case-Generator Editor 0.2',
     created: new Date().toISOString(),
     units: 'mm',
     coordinate_system: {
@@ -223,11 +266,14 @@ export function buildSpec(state) {
       opening_normal: 'zeigt aus der Komponente heraus zur Wand, die an dieser Stelle einen Ausschnitt braucht',
       rect_opening: 'width entlang u, height entlang normal x u',
       world_axes: 'lokale Achsen der Komponente in Weltkoordinaten (Spalten der Rotationsmatrix)',
+      external: 'external=true: Teil sitzt außen am Gehäuse (Griff, Rollen) und wird an die Außenfläche angedockt',
       hole_patterns: 'Richtwerte nach Standard, vor Fertigung prüfen',
     },
     case: {
       name: settings.name,
       style: settings.style,
+      orientation: settings.orientation,
+      goal: settings.goal,
       clearance_mm: settings.clearance,
       cable_space_mm: settings.cableSpace,
       side_window: settings.sideWindow,
@@ -235,27 +281,18 @@ export function buildSpec(state) {
       feet_height_mm: settings.feetHeight,
       dust_filters: settings.dustFilters,
       ventilation: settings.ventilation,
+      fixing: settings.fixing,
+      design: settings.manufacturing.method === 'sheet' ? { corner_radius: 0, chamfer: 0, pattern: 'round', note: 'Blech: funktional' } : {
+        corner_radius: settings.design.cornerRadius, chamfer: settings.design.chamfer, pattern: settings.design.pattern,
+      },
+      profile: settings.style === 'profile' ? { size: settings.profile.size, ...PROFILES[settings.profile.size] } : undefined,
+      target: settings.target?.enabled ? settings.target : undefined,
       notes: settings.notes,
     },
-    manufacturing: {
-      input: settings.manufacturing,
-      computed: mfg,
-    },
+    manufacturing: { input: settings.manufacturing, computed: mfg },
+    variants,
     components: compJson,
-    derived: {
-      components_aabb: roundBox(compBox),
-      interior_aabb: roundBox(interior),
-      interior_size: innerSize.map(r2),
-      exterior_aabb: roundBox(exterior),
-      exterior_size: extSize.map(r2),
-      volume_l: r2((extSize[0] * extSize[1] * extSize[2]) / 1e6),
-      total_component_mass_kg: r2(totalMass),
-      total_heat_w: totalHeat,
-      airflow: { intake_fans: intake, exhaust_fans: exhaust },
-      tray_and_cable_space: derivedKeepouts.map((k) => ({ owner: k.owner, ...obbJson(k.obb) })),
-      collisions,
-      warnings,
-    },
-    editor_state: { settings, components },
+    derived,
+    editor_state: { settings, components, variants: state.variants || [] },
   };
 }

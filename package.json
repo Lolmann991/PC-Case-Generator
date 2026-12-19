@@ -1,0 +1,15 @@
+{
+  "name": "pc-case-generator",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "PC-Komponenten in 3D platzieren, JSON exportieren, KI baut das Gehäuse-Gerüst. Läuft statisch (GitHub Pages).",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "example": "node scripts/make-examples.mjs",
+    "test": "node scripts/test-spec.mjs"
+  },
+  "devDependencies": {
+    "three": "0.170.0"
+  }
+}

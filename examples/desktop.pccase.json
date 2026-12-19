@@ -1,0 +1,2721 @@
+{
+  "$schema": "schema/pc-case-spec.schema.json",
+  "format": "pc-case-spec",
+  "version": 2,
+  "generator": "PC-Case-Generator Editor 0.2",
+  "created": "2026-12-19T14:20:14.355Z",
+  "units": "mm",
+  "coordinate_system": {
+    "x": "Breite: links -> rechts (von vorne gesehen)",
+    "y": "Tiefe: vorne -> hinten (Front = kleines y)",
+    "z": "Höhe: unten -> oben",
+    "handedness": "rechtshändig, Z oben"
+  },
+  "conventions": {
+    "mounting_hole_normal": "zeigt von der Komponente weg zur tragenden Struktur (dort sitzt Wand/Halter/Abstandsbolzen)",
+    "opening_normal": "zeigt aus der Komponente heraus zur Wand, die an dieser Stelle einen Ausschnitt braucht",
+    "rect_opening": "width entlang u, height entlang normal x u",
+    "world_axes": "lokale Achsen der Komponente in Weltkoordinaten (Spalten der Rotationsmatrix)",
+    "external": "external=true: Teil sitzt außen am Gehäuse (Griff, Rollen) und wird an die Außenfläche angedockt",
+    "hole_patterns": "Richtwerte nach Standard, vor Fertigung prüfen"
+  },
+  "case": {
+    "name": "HTPC liegend",
+    "style": "panels",
+    "orientation": "desktop",
+    "goal": "ausgewogen",
+    "clearance_mm": 8,
+    "cable_space_mm": 10,
+    "side_window": false,
+    "window_side": "links (-X)",
+    "feet_height_mm": 10,
+    "dust_filters": true,
+    "ventilation": "Mesh-Front, Lochraster oben",
+    "fixing": "Schrauben",
+    "design": {
+      "corner_radius": 6,
+      "chamfer": 1,
+      "pattern": "hex"
+    },
+    "notes": ""
+  },
+  "manufacturing": {
+    "input": {
+      "method": "print",
+      "print": {
+        "material": "PETG",
+        "nozzle": 0.4,
+        "printer": "Bambu Lab A1 mini",
+        "bed": [
+          180,
+          180,
+          180
+        ],
+        "insert": "Einpressmutter M3 (Heat-Set)",
+        "pricePerKg": 20,
+        "split": true
+      },
+      "sheet": {
+        "material": "steel",
+        "finish": "Pulverbeschichtet"
+      },
+      "mixed": {
+        "printedParts": [
+          "wall_front"
+        ]
+      }
+    },
+    "computed": {
+      "method": "print",
+      "material": "PETG",
+      "material_key": "PETG",
+      "material_note": "Guter Allrounder, zäh, ausreichend hitzefest für die meisten PCs.",
+      "density_g_cm3": 1.27,
+      "price_per_kg": 20,
+      "heat_deflection_c": 70,
+      "panel_thickness": 3.6,
+      "tray_thickness": 4.4,
+      "frame_profile": {
+        "shape": "square",
+        "size": 14,
+        "wall": 1.6
+      },
+      "rib": {
+        "height": 10.8,
+        "thickness": 1.2
+      },
+      "fasteners": {
+        "type": "Einpressmutter M3 (Heat-Set)",
+        "insert_hole_d": 4,
+        "insert_depth": 5.7,
+        "boss_outer_d": 8,
+        "clearance_hole_m3": 3.4,
+        "standoff_height": 6.35
+      },
+      "print_settings": {
+        "nozzle": 0.4,
+        "layer_height": 0.2,
+        "perimeters": 4,
+        "infill": 0.3,
+        "infill_text": "25–40 % Gyroid",
+        "orientation": "Platten flach drucken, Lastpfade in XY-Ebene legen"
+      },
+      "printer": "Bambu Lab A1 mini",
+      "bed_size": [
+        180,
+        180,
+        180
+      ],
+      "split": {
+        "enabled": true,
+        "joint": "dovetail",
+        "clearance": 0.15
+      },
+      "oversize_parts": [
+        {
+          "part": "Seitenwand (Y×Z)",
+          "size": [
+            289.2,
+            163.8
+          ],
+          "pieces": 2
+        },
+        {
+          "part": "Front/Rückwand (X×Z)",
+          "size": [
+            427.2,
+            163.8
+          ],
+          "pieces": 3
+        },
+        {
+          "part": "Boden/Deckel (X×Y)",
+          "size": [
+            427.2,
+            289.2
+          ],
+          "pieces": 6
+        }
+      ],
+      "general_rules": [
+        "Mindest-Wandstärke 3 Perimeter",
+        "Überhänge ≤ 45° oder Stützstruktur einplanen",
+        "Schraubdome mit Rippen an Wand anbinden",
+        "Bohrungen +0.2 mm Toleranz"
+      ],
+      "warnings": [
+        "3 Plattentyp(en) größer als das Druckbett (180×180×180 mm): der Generator teilt sie automatisch mit Schwalbenschwanz-Verbindungen."
+      ]
+    }
+  },
+  "variants": [],
+  "components": [
+    {
+      "id": "motherboard-mxui7wk2vd47",
+      "type": "motherboard",
+      "type_label": "Mainboard",
+      "label": "Mainboard",
+      "params": {
+        "formFactor": "Micro-ATX",
+        "componentHeight": 35,
+        "mass": 0.8,
+        "mount": "Schrauben"
+      },
+      "external": false,
+      "mount_method": "Schrauben",
+      "transform": {
+        "position": [
+          0,
+          0,
+          20.8
+        ],
+        "rotation_deg": [
+          0,
+          90,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          0,
+          0,
+          20.8
+        ],
+        "size": [
+          1.6,
+          244,
+          244
+        ],
+        "axes": {
+          "x": [
+            0,
+            0,
+            -1
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            1,
+            0,
+            0
+          ]
+        },
+        "aabb": {
+          "min": [
+            -122,
+            -122,
+            20
+          ],
+          "max": [
+            122,
+            122,
+            21.6
+          ]
+        }
+      },
+      "mass_kg": 0.8,
+      "heat_w": 60,
+      "mounting_holes": [
+        {
+          "position": [
+            115.65,
+            111.84,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            -41.83,
+            88.98,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            -87.55,
+            111.84,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            115.65,
+            -43.1,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            -41.83,
+            -43.1,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            -87.55,
+            -43.1,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            115.65,
+            -115.49,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            -41.83,
+            -115.49,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        },
+        {
+          "position": [
+            -87.55,
+            -115.49,
+            20
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "6-32 UNC / M3",
+          "role": "standoff",
+          "clearance_d": 3.5,
+          "standoff_height": 6.35
+        }
+      ],
+      "openings": [
+        {
+          "shape": "rect",
+          "role": "io_shield",
+          "center": [
+            34.62,
+            122,
+            41.6
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "u": [
+            0,
+            0,
+            -1
+          ],
+          "width": 44.45,
+          "height": 158.75
+        },
+        {
+          "shape": "rect",
+          "role": "expansion_slots",
+          "center": [
+            -79.02,
+            122,
+            89.1
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "u": [
+            0,
+            0,
+            -1
+          ],
+          "width": 115,
+          "height": 81.28,
+          "slots": 4,
+          "slot_pitch": 20.32
+        }
+      ],
+      "keepouts": [
+        {
+          "role": "mainboard_components",
+          "hard": false,
+          "center": [
+            0,
+            0,
+            39.1
+          ],
+          "size": [
+            35,
+            244,
+            244
+          ],
+          "axes": {
+            "x": [
+              0,
+              0,
+              -1
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              1,
+              0,
+              0
+            ]
+          },
+          "aabb": {
+            "min": [
+              -122,
+              -122,
+              21.6
+            ],
+            "max": [
+              122,
+              122,
+              56.6
+            ]
+          }
+        }
+      ],
+      "airflow": [],
+      "ports": [
+        {
+          "kind": "atx24",
+          "label": "24-Pin ATX",
+          "dir": "in",
+          "position": [
+            12.2,
+            -114,
+            21.6
+          ]
+        },
+        {
+          "kind": "eps8",
+          "label": "CPU 8-Pin (EPS)",
+          "dir": "in",
+          "position": [
+            114,
+            82,
+            21.6
+          ]
+        },
+        {
+          "kind": "sata_data",
+          "label": "SATA-Daten",
+          "dir": "out",
+          "position": [
+            -77,
+            -114,
+            21.6
+          ]
+        },
+        {
+          "kind": "fan4",
+          "label": "Lüfter 4-Pin",
+          "dir": "out",
+          "position": [
+            107,
+            12,
+            21.6
+          ]
+        },
+        {
+          "kind": "argb",
+          "label": "ARGB 3-Pin",
+          "dir": "out",
+          "position": [
+            -114,
+            -24.4,
+            21.6
+          ]
+        },
+        {
+          "kind": "usb3_front",
+          "label": "USB 3.0 Header (19-Pin)",
+          "dir": "out",
+          "position": [
+            -61,
+            -114,
+            21.6
+          ]
+        },
+        {
+          "kind": "usbc_front",
+          "label": "USB-C Header (Key-A)",
+          "dir": "out",
+          "position": [
+            -36.6,
+            -114,
+            21.6
+          ]
+        },
+        {
+          "kind": "audio_front",
+          "label": "HD-Audio",
+          "dir": "out",
+          "position": [
+            -116,
+            97,
+            21.6
+          ]
+        },
+        {
+          "kind": "panel",
+          "label": "Power/Reset/LED",
+          "dir": "out",
+          "position": [
+            -116,
+            -97,
+            21.6
+          ]
+        },
+        {
+          "kind": "usb2",
+          "label": "USB 2.0 Header",
+          "dir": "out",
+          "position": [
+            -116,
+            12.2,
+            21.6
+          ]
+        },
+        {
+          "kind": "video",
+          "label": "Videokabel (HDMI/DP)",
+          "dir": "out",
+          "position": [
+            92,
+            119,
+            21.6
+          ]
+        },
+        {
+          "kind": "riser",
+          "label": "PCIe-Riser",
+          "dir": "out",
+          "position": [
+            -48.54,
+            32,
+            21.6
+          ]
+        }
+      ],
+      "info": {
+        "slots": 4,
+        "board_w": 244,
+        "board_d": 244,
+        "slot_centers_local_z": [
+          -48.54,
+          -68.86,
+          -89.18,
+          -109.5
+        ]
+      }
+    },
+    {
+      "id": "gpu-mxui7wk2w4dn",
+      "type": "gpu",
+      "type_label": "Grafikkarte",
+      "label": "Grafikkarte",
+      "params": {
+        "preset": "Low-Profile 2-Slot (168×69×38)",
+        "length": 168,
+        "height": 69,
+        "thickness": 38,
+        "mass": 0.4,
+        "tdp": 75,
+        "mount": "Schrauben"
+      },
+      "external": false,
+      "mount_method": "Schrauben",
+      "transform": {
+        "position": [
+          -57.38,
+          38,
+          61.1
+        ],
+        "rotation_deg": [
+          0,
+          90,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          -57.38,
+          38,
+          61.1
+        ],
+        "size": [
+          69,
+          168,
+          38
+        ],
+        "axes": {
+          "x": [
+            0,
+            0,
+            -1
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            1,
+            0,
+            0
+          ]
+        },
+        "aabb": {
+          "min": [
+            -76.38,
+            -46,
+            26.6
+          ],
+          "max": [
+            -38.38,
+            122,
+            95.6
+          ]
+        }
+      },
+      "mass_kg": 0.4,
+      "heat_w": 75,
+      "mounting_holes": [
+        {
+          "position": [
+            -48.54,
+            118,
+            140.6
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "M3 / 6-32",
+          "role": "bracket_screw",
+          "clearance_d": 3.5
+        },
+        {
+          "position": [
+            -68.86,
+            118,
+            140.6
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "M3 / 6-32",
+          "role": "bracket_screw",
+          "clearance_d": 3.5
+        }
+      ],
+      "openings": [],
+      "keepouts": [
+        {
+          "role": "gpu_intake_air",
+          "hard": false,
+          "center": [
+            -86.38,
+            38,
+            61.1
+          ],
+          "size": [
+            69,
+            168,
+            20
+          ],
+          "axes": {
+            "x": [
+              0,
+              0,
+              -1
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              1,
+              0,
+              0
+            ]
+          },
+          "aabb": {
+            "min": [
+              -96.38,
+              -46,
+              26.6
+            ],
+            "max": [
+              -76.38,
+              122,
+              95.6
+            ]
+          }
+        },
+        {
+          "role": "gpu_power_connector",
+          "hard": false,
+          "center": [
+            -57.38,
+            38,
+            113.1
+          ],
+          "size": [
+            35,
+            70,
+            38
+          ],
+          "axes": {
+            "x": [
+              0,
+              0,
+              -1
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              1,
+              0,
+              0
+            ]
+          },
+          "aabb": {
+            "min": [
+              -76.38,
+              3,
+              95.6
+            ],
+            "max": [
+              -38.38,
+              73,
+              130.6
+            ]
+          }
+        }
+      ],
+      "airflow": [
+        {
+          "position": [
+            -76.38,
+            38,
+            61.1
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "kind": "intake"
+        }
+      ],
+      "ports": [
+        {
+          "kind": "video",
+          "label": "Videokabel (HDMI/DP)",
+          "dir": "out",
+          "position": [
+            -57.38,
+            122,
+            61.1
+          ]
+        }
+      ],
+      "info": {
+        "slots_used": 2
+      }
+    },
+    {
+      "id": "cooler-mxui7wk2xj4a",
+      "type": "cooler",
+      "type_label": "CPU-Kühler",
+      "label": "CPU-Kühler",
+      "params": {
+        "preset": "Low-Profile 47 mm",
+        "height": 47,
+        "width": 95,
+        "depth": 95,
+        "mass": 1,
+        "mount": "Schrauben"
+      },
+      "external": false,
+      "mount_method": "Schrauben",
+      "transform": {
+        "position": [
+          47,
+          27,
+          52.1
+        ],
+        "rotation_deg": [
+          0,
+          90,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          47,
+          27,
+          52.1
+        ],
+        "size": [
+          47,
+          95,
+          95
+        ],
+        "axes": {
+          "x": [
+            0,
+            0,
+            -1
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            1,
+            0,
+            0
+          ]
+        },
+        "aabb": {
+          "min": [
+            -0.5,
+            -20.5,
+            28.6
+          ],
+          "max": [
+            94.5,
+            74.5,
+            75.6
+          ]
+        }
+      },
+      "mass_kg": 1,
+      "heat_w": 0,
+      "mounting_holes": [],
+      "openings": [],
+      "keepouts": [],
+      "airflow": [
+        {
+          "position": [
+            47,
+            -20.5,
+            52.1
+          ],
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "kind": "through"
+        }
+      ],
+      "ports": [
+        {
+          "kind": "fan4",
+          "label": "Lüfter 4-Pin",
+          "dir": "in",
+          "position": [
+            94.5,
+            27,
+            52.1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "psu-mxui7wk2yzlb",
+      "type": "psu",
+      "type_label": "Netzteil",
+      "label": "Netzteil",
+      "params": {
+        "formFactor": "SFX",
+        "depth": 100,
+        "fanSide": "oben",
+        "mass": 2,
+        "mount": "Schrauben"
+      },
+      "external": false,
+      "mount_method": "Schrauben",
+      "transform": {
+        "position": [
+          194.5,
+          72,
+          31.75
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          194.5,
+          72,
+          31.75
+        ],
+        "size": [
+          125,
+          100,
+          63.5
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            132,
+            22,
+            0
+          ],
+          "max": [
+            257,
+            122,
+            63.5
+          ]
+        }
+      },
+      "mass_kg": 2,
+      "heat_w": 60,
+      "mounting_holes": [
+        {
+          "position": [
+            141,
+            122,
+            57.5
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "6-32 UNC",
+          "role": "screw",
+          "clearance_d": 3.8
+        },
+        {
+          "position": [
+            248,
+            122,
+            57.5
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "6-32 UNC",
+          "role": "screw",
+          "clearance_d": 3.8
+        },
+        {
+          "position": [
+            248,
+            122,
+            6
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "6-32 UNC",
+          "role": "screw",
+          "clearance_d": 3.8
+        },
+        {
+          "position": [
+            153,
+            122,
+            6
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "6-32 UNC",
+          "role": "screw",
+          "clearance_d": 3.8
+        }
+      ],
+      "openings": [
+        {
+          "shape": "rect",
+          "role": "psu_rear",
+          "center": [
+            194.5,
+            122,
+            31.75
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "u": [
+            1,
+            0,
+            0
+          ],
+          "width": 107,
+          "height": 51.5
+        },
+        {
+          "shape": "circle",
+          "role": "psu_fan",
+          "center": [
+            194.5,
+            72,
+            63.5
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ],
+          "diameter": 90
+        }
+      ],
+      "keepouts": [
+        {
+          "role": "psu_cables",
+          "hard": false,
+          "center": [
+            194.5,
+            2,
+            31.75
+          ],
+          "size": [
+            125,
+            40,
+            63.5
+          ],
+          "axes": {
+            "x": [
+              1,
+              0,
+              0
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              0,
+              0,
+              1
+            ]
+          },
+          "aabb": {
+            "min": [
+              132,
+              -18,
+              0
+            ],
+            "max": [
+              257,
+              22,
+              63.5
+            ]
+          }
+        }
+      ],
+      "airflow": [
+        {
+          "position": [
+            194.5,
+            72,
+            63.5
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ],
+          "kind": "intake"
+        }
+      ],
+      "ports": [
+        {
+          "kind": "atx24",
+          "label": "24-Pin ATX",
+          "dir": "out",
+          "position": [
+            194.5,
+            22,
+            31.75
+          ]
+        },
+        {
+          "kind": "eps8",
+          "label": "CPU 8-Pin (EPS)",
+          "dir": "out",
+          "position": [
+            194.5,
+            22,
+            31.75
+          ]
+        },
+        {
+          "kind": "pcie8",
+          "label": "PCIe 8-Pin",
+          "dir": "out",
+          "position": [
+            194.5,
+            22,
+            31.75
+          ]
+        },
+        {
+          "kind": "hpwr",
+          "label": "12V-2x6 (12VHPWR)",
+          "dir": "out",
+          "position": [
+            194.5,
+            22,
+            31.75
+          ]
+        },
+        {
+          "kind": "sata_power",
+          "label": "SATA-Strom",
+          "dir": "out",
+          "position": [
+            194.5,
+            22,
+            31.75
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fan-mxui7wk2zybw",
+      "type": "fan",
+      "type_label": "Lüfter",
+      "label": "Zuluft links vorne",
+      "params": {
+        "size": "92",
+        "thickness": 25,
+        "mountSide": "hinten (+Y)",
+        "airflow": "nach -Y",
+        "cfm": 0,
+        "argb": false,
+        "mount": "Schrauben"
+      },
+      "external": false,
+      "mount_method": "Schrauben",
+      "transform": {
+        "position": [
+          -134.5,
+          -60,
+          72.6
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          90
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          -134.5,
+          -60,
+          72.6
+        ],
+        "size": [
+          92,
+          25,
+          92
+        ],
+        "axes": {
+          "x": [
+            0,
+            1,
+            0
+          ],
+          "y": [
+            -1,
+            0,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -147,
+            -106,
+            26.6
+          ],
+          "max": [
+            -122,
+            -14,
+            118.6
+          ]
+        }
+      },
+      "mass_kg": 0.13,
+      "heat_w": 2,
+      "mounting_holes": [
+        {
+          "position": [
+            -147,
+            -101.25,
+            31.35
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -147,
+            -18.75,
+            31.35
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -147,
+            -18.75,
+            113.85
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -147,
+            -101.25,
+            113.85
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        }
+      ],
+      "openings": [
+        {
+          "shape": "circle",
+          "role": "fan",
+          "center": [
+            -147,
+            -60,
+            72.6
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "diameter": 88
+        }
+      ],
+      "keepouts": [],
+      "airflow": [
+        {
+          "position": [
+            -147,
+            -60,
+            72.6
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "kind": "fan",
+          "cfm": 38
+        }
+      ],
+      "ports": [
+        {
+          "kind": "fan4",
+          "label": "Lüfter 4-Pin",
+          "dir": "in",
+          "position": [
+            -134.5,
+            -19,
+            113.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fan-mxui7wk210wwg",
+      "type": "fan",
+      "type_label": "Lüfter",
+      "label": "Zuluft links hinten",
+      "params": {
+        "size": "92",
+        "thickness": 25,
+        "mountSide": "hinten (+Y)",
+        "airflow": "nach -Y",
+        "cfm": 0,
+        "argb": false,
+        "mount": "Schrauben"
+      },
+      "external": false,
+      "mount_method": "Schrauben",
+      "transform": {
+        "position": [
+          -134.5,
+          50,
+          72.6
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          90
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          -134.5,
+          50,
+          72.6
+        ],
+        "size": [
+          92,
+          25,
+          92
+        ],
+        "axes": {
+          "x": [
+            0,
+            1,
+            0
+          ],
+          "y": [
+            -1,
+            0,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -147,
+            4,
+            26.6
+          ],
+          "max": [
+            -122,
+            96,
+            118.6
+          ]
+        }
+      },
+      "mass_kg": 0.13,
+      "heat_w": 2,
+      "mounting_holes": [
+        {
+          "position": [
+            -147,
+            8.75,
+            31.35
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -147,
+            91.25,
+            31.35
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -147,
+            91.25,
+            113.85
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            -147,
+            8.75,
+            113.85
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "thread": "Lüfterschraube / M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        }
+      ],
+      "openings": [
+        {
+          "shape": "circle",
+          "role": "fan",
+          "center": [
+            -147,
+            50,
+            72.6
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "diameter": 88
+        }
+      ],
+      "keepouts": [],
+      "airflow": [
+        {
+          "position": [
+            -147,
+            50,
+            72.6
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "kind": "fan",
+          "cfm": 38
+        }
+      ],
+      "ports": [
+        {
+          "kind": "fan4",
+          "label": "Lüfter 4-Pin",
+          "dir": "in",
+          "position": [
+            -134.5,
+            91,
+            113.6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drive25-mxui7wk211hg9",
+      "type": "drive25",
+      "type_label": "SSD 2,5\"",
+      "label": "SSD",
+      "params": {
+        "height": "7",
+        "holes": "unten",
+        "mount": "Schrauben"
+      },
+      "external": false,
+      "mount_method": "Schrauben",
+      "transform": {
+        "position": [
+          194.5,
+          -80,
+          3.5
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          194.5,
+          -80,
+          3.5
+        ],
+        "size": [
+          69.85,
+          100,
+          7
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            159.57,
+            -130,
+            0
+          ],
+          "max": [
+            229.43,
+            -30,
+            7
+          ]
+        }
+      },
+      "mass_kg": 0.08,
+      "heat_w": 3,
+      "mounting_holes": [
+        {
+          "position": [
+            163.64,
+            -116,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            225.36,
+            -116,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            163.64,
+            -39.4,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        },
+        {
+          "position": [
+            225.36,
+            -39.4,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "thread": "M3",
+          "role": "screw",
+          "clearance_d": 3.4
+        }
+      ],
+      "openings": [],
+      "keepouts": [
+        {
+          "role": "drive_connectors",
+          "hard": false,
+          "center": [
+            194.5,
+            -18,
+            3.5
+          ],
+          "size": [
+            69.85,
+            24,
+            7
+          ],
+          "axes": {
+            "x": [
+              1,
+              0,
+              0
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              0,
+              0,
+              1
+            ]
+          },
+          "aabb": {
+            "min": [
+              159.57,
+              -30,
+              0
+            ],
+            "max": [
+              229.43,
+              -6,
+              7
+            ]
+          }
+        }
+      ],
+      "airflow": [],
+      "ports": [
+        {
+          "kind": "sata_power",
+          "label": "SATA-Strom",
+          "dir": "in",
+          "position": [
+            182.5,
+            -30,
+            3.5
+          ]
+        },
+        {
+          "kind": "sata_data",
+          "label": "SATA-Daten",
+          "dir": "in",
+          "position": [
+            206.5,
+            -30,
+            3.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "display-mxui7wk212xzw",
+      "type": "display",
+      "type_label": "Display / Touch",
+      "label": "Status-Display",
+      "params": {
+        "preset": "8,8\" Bar (233×73)",
+        "width": 233,
+        "height": 73,
+        "depth": 12,
+        "bezel": 4,
+        "touch": true,
+        "mount": "Schrauben"
+      },
+      "external": false,
+      "mount_method": "Schrauben",
+      "transform": {
+        "position": [
+          0,
+          -138,
+          45
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "euler_order": "XYZ"
+      },
+      "world": {
+        "center": [
+          0,
+          -138,
+          45
+        ],
+        "size": [
+          233,
+          12,
+          73
+        ],
+        "axes": {
+          "x": [
+            1,
+            0,
+            0
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            0,
+            0,
+            1
+          ]
+        },
+        "aabb": {
+          "min": [
+            -116.5,
+            -144,
+            8.5
+          ],
+          "max": [
+            116.5,
+            -132,
+            81.5
+          ]
+        }
+      },
+      "mass_kg": 0.15,
+      "heat_w": 4,
+      "mounting_holes": [
+        {
+          "position": [
+            -112.5,
+            -132,
+            12.5
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "M2.5",
+          "role": "screw",
+          "clearance_d": 2.9
+        },
+        {
+          "position": [
+            112.5,
+            -132,
+            12.5
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "M2.5",
+          "role": "screw",
+          "clearance_d": 2.9
+        },
+        {
+          "position": [
+            112.5,
+            -132,
+            77.5
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "M2.5",
+          "role": "screw",
+          "clearance_d": 2.9
+        },
+        {
+          "position": [
+            -112.5,
+            -132,
+            77.5
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "thread": "M2.5",
+          "role": "screw",
+          "clearance_d": 2.9
+        }
+      ],
+      "openings": [
+        {
+          "shape": "rect",
+          "role": "display_view",
+          "center": [
+            0,
+            -144,
+            45
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "u": [
+            1,
+            0,
+            0
+          ],
+          "width": 225,
+          "height": 65
+        }
+      ],
+      "keepouts": [
+        {
+          "role": "display_cables",
+          "hard": false,
+          "center": [
+            0,
+            -120,
+            45
+          ],
+          "size": [
+            139.8,
+            24,
+            43.8
+          ],
+          "axes": {
+            "x": [
+              1,
+              0,
+              0
+            ],
+            "y": [
+              0,
+              1,
+              0
+            ],
+            "z": [
+              0,
+              0,
+              1
+            ]
+          },
+          "aabb": {
+            "min": [
+              -69.9,
+              -132,
+              23.1
+            ],
+            "max": [
+              69.9,
+              -108,
+              66.9
+            ]
+          }
+        }
+      ],
+      "airflow": [],
+      "ports": [
+        {
+          "kind": "video",
+          "label": "Videokabel (HDMI/DP)",
+          "dir": "in",
+          "position": [
+            0,
+            -132,
+            45
+          ]
+        },
+        {
+          "kind": "usb2",
+          "label": "USB 2.0 Header",
+          "dir": "in",
+          "position": [
+            10,
+            -132,
+            45
+          ]
+        }
+      ]
+    }
+  ],
+  "derived": {
+    "components_aabb": {
+      "min": [
+        -147,
+        -144,
+        0
+      ],
+      "max": [
+        257,
+        122,
+        130.6
+      ]
+    },
+    "interior_aabb": {
+      "min": [
+        -155,
+        -152,
+        -8
+      ],
+      "max": [
+        265,
+        130,
+        138.6
+      ]
+    },
+    "interior_size": [
+      420,
+      282,
+      146.6
+    ],
+    "exterior_aabb": {
+      "min": [
+        -158.6,
+        -155.6,
+        -21.6
+      ],
+      "max": [
+        268.6,
+        133.6,
+        142.2
+      ]
+    },
+    "exterior_size": [
+      427.2,
+      289.2,
+      163.8
+    ],
+    "volume_l": 20.24,
+    "total_component_mass_kg": 4.69,
+    "total_heat_w": 206,
+    "airflow": {
+      "intake_fans": 2,
+      "exhaust_fans": 0
+    },
+    "thermal": {
+      "intake_fans": 2,
+      "exhaust_fans": 0,
+      "intake_cfm": 76,
+      "exhaust_cfm": 0,
+      "heat_inside_w": 146,
+      "delta_t_k": 5,
+      "rating": "sehr gut",
+      "pressure": "Überdruck",
+      "note": "Grobe Abschätzung: ΔT = P / (ρ·cp·V̇), Luftdurchsatz der Lüfter ohne Gitterverluste."
+    },
+    "cables": {
+      "cables": [
+        {
+          "kind": "atx24",
+          "cable": "24-Pin ATX",
+          "from": "psu-mxui7wk2yzlb",
+          "to": "motherboard-mxui7wk2vd47",
+          "from_label": "Netzteil",
+          "to_label": "Mainboard",
+          "length_mm": 296,
+          "standard_mm": 610,
+          "ok": true,
+          "path": [
+            [
+              194.5,
+              22,
+              31.75
+            ],
+            [
+              194.5,
+              22,
+              5.65
+            ],
+            [
+              194.5,
+              22,
+              5.65
+            ],
+            [
+              12.2,
+              -114,
+              5.65
+            ],
+            [
+              12.2,
+              -114,
+              21.6
+            ]
+          ]
+        },
+        {
+          "kind": "eps8",
+          "cable": "CPU 8-Pin (EPS)",
+          "from": "psu-mxui7wk2yzlb",
+          "to": "motherboard-mxui7wk2vd47",
+          "from_label": "Netzteil",
+          "to_label": "Mainboard",
+          "length_mm": 157,
+          "standard_mm": 650,
+          "ok": true,
+          "path": [
+            [
+              194.5,
+              22,
+              31.75
+            ],
+            [
+              194.5,
+              22,
+              5.65
+            ],
+            [
+              194.5,
+              22,
+              5.65
+            ],
+            [
+              114,
+              82,
+              5.65
+            ],
+            [
+              114,
+              82,
+              21.6
+            ]
+          ]
+        },
+        {
+          "kind": "fan4",
+          "cable": "Lüfter 4-Pin",
+          "from": "motherboard-mxui7wk2vd47",
+          "to": "cooler-mxui7wk2xj4a",
+          "from_label": "Mainboard",
+          "to_label": "CPU-Kühler",
+          "length_mm": 90,
+          "standard_mm": 550,
+          "ok": true,
+          "path": [
+            [
+              107,
+              12,
+              21.6
+            ],
+            [
+              107,
+              12,
+              5.65
+            ],
+            [
+              107,
+              12,
+              5.65
+            ],
+            [
+              94.5,
+              27,
+              5.65
+            ],
+            [
+              94.5,
+              27,
+              52.1
+            ]
+          ]
+        },
+        {
+          "kind": "fan4",
+          "cable": "Lüfter 4-Pin",
+          "from": "motherboard-mxui7wk2vd47",
+          "to": "fan-mxui7wk2zybw",
+          "from_label": "Mainboard",
+          "to_label": "Zuluft links vorne",
+          "length_mm": 404,
+          "standard_mm": 550,
+          "ok": true,
+          "path": [
+            [
+              107,
+              12,
+              21.6
+            ],
+            [
+              107,
+              12,
+              5.65
+            ],
+            [
+              107,
+              12,
+              5.65
+            ],
+            [
+              -134.5,
+              -19,
+              5.65
+            ],
+            [
+              -134.5,
+              -19,
+              113.6
+            ]
+          ]
+        },
+        {
+          "kind": "fan4",
+          "cable": "Lüfter 4-Pin",
+          "from": "motherboard-mxui7wk2vd47",
+          "to": "fan-mxui7wk210wwg",
+          "from_label": "Mainboard",
+          "to_label": "Zuluft links hinten",
+          "length_mm": 416,
+          "standard_mm": 550,
+          "ok": true,
+          "path": [
+            [
+              107,
+              12,
+              21.6
+            ],
+            [
+              107,
+              12,
+              5.65
+            ],
+            [
+              107,
+              12,
+              5.65
+            ],
+            [
+              -134.5,
+              91,
+              5.65
+            ],
+            [
+              -134.5,
+              91,
+              113.6
+            ]
+          ]
+        },
+        {
+          "kind": "sata_power",
+          "cable": "SATA-Strom",
+          "from": "psu-mxui7wk2yzlb",
+          "to": "drive25-mxui7wk211hg9",
+          "from_label": "Netzteil",
+          "to_label": "SSD",
+          "length_mm": 90,
+          "standard_mm": 500,
+          "ok": true,
+          "path": [
+            [
+              194.5,
+              22,
+              31.75
+            ],
+            [
+              194.5,
+              22,
+              5.65
+            ],
+            [
+              194.5,
+              22,
+              5.65
+            ],
+            [
+              182.5,
+              -30,
+              5.65
+            ],
+            [
+              182.5,
+              -30,
+              3.5
+            ]
+          ]
+        },
+        {
+          "kind": "sata_data",
+          "cable": "SATA-Daten",
+          "from": "motherboard-mxui7wk2vd47",
+          "to": "drive25-mxui7wk211hg9",
+          "from_label": "Mainboard",
+          "to_label": "SSD",
+          "length_mm": 345,
+          "standard_mm": 500,
+          "ok": true,
+          "path": [
+            [
+              -77,
+              -114,
+              21.6
+            ],
+            [
+              -77,
+              -114,
+              5.65
+            ],
+            [
+              -77,
+              -114,
+              5.65
+            ],
+            [
+              206.5,
+              -30,
+              5.65
+            ],
+            [
+              206.5,
+              -30,
+              3.5
+            ]
+          ]
+        },
+        {
+          "kind": "video",
+          "cable": "Videokabel (HDMI/DP)",
+          "from": "gpu-mxui7wk2w4dn",
+          "to": "display-mxui7wk212xzw",
+          "from_label": "Grafikkarte",
+          "to_label": "Status-Display",
+          "length_mm": 360,
+          "standard_mm": 500,
+          "ok": true,
+          "path": [
+            [
+              -57.38,
+              122,
+              61.1
+            ],
+            [
+              -57.38,
+              122,
+              45
+            ],
+            [
+              0,
+              122,
+              45
+            ],
+            [
+              0,
+              -132,
+              45
+            ]
+          ]
+        },
+        {
+          "kind": "usb2",
+          "cable": "USB 2.0 Header",
+          "from": "motherboard-mxui7wk2vd47",
+          "to": "display-mxui7wk212xzw",
+          "from_label": "Mainboard",
+          "to_label": "Status-Display",
+          "length_mm": 271,
+          "standard_mm": 450,
+          "ok": true,
+          "path": [
+            [
+              -116,
+              12.2,
+              21.6
+            ],
+            [
+              -116,
+              12.2,
+              5.65
+            ],
+            [
+              -116,
+              12.2,
+              5.65
+            ],
+            [
+              10,
+              -132,
+              5.65
+            ],
+            [
+              10,
+              -132,
+              45
+            ]
+          ]
+        }
+      ],
+      "missing": [],
+      "cable_plane": {
+        "point": [
+          0,
+          0,
+          5.65
+        ],
+        "normal": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    "stability": {
+      "center_of_mass": [
+        75.03,
+        19.91,
+        45.51
+      ],
+      "total_mass_kg": 6.77,
+      "shell_mass_kg": 2.08,
+      "tip_angle_deg": 54.4,
+      "weakest_direction": "hinten",
+      "ok": true,
+      "note": "Kippwinkel bis der Schwerpunkt über die Fußkante wandert. Richtwert ≥ 10° (IEC 62368-1 Kipptest)."
+    },
+    "material_estimate": {
+      "grams": 2084,
+      "cost_eur": 41.68,
+      "filament_m": 682
+    },
+    "tray_and_cable_space": [
+      {
+        "owner": "motherboard-mxui7wk2vd47",
+        "center": [
+          0,
+          0,
+          10.33
+        ],
+        "size": [
+          19.35,
+          244,
+          244
+        ],
+        "axes": {
+          "x": [
+            0,
+            0,
+            -1
+          ],
+          "y": [
+            0,
+            1,
+            0
+          ],
+          "z": [
+            1,
+            0,
+            0
+          ]
+        },
+        "aabb": {
+          "min": [
+            -122,
+            -122,
+            0.65
+          ],
+          "max": [
+            122,
+            122,
+            20
+          ]
+        }
+      }
+    ],
+    "collisions": [],
+    "warnings": [
+      "3 Plattentyp(en) größer als das Druckbett (180×180×180 mm): der Generator teilt sie automatisch mit Schwalbenschwanz-Verbindungen."
+    ],
+    "checks": []
+  },
+  "editor_state": {
+    "settings": {
+      "name": "HTPC liegend",
+      "style": "panels",
+      "orientation": "desktop",
+      "goal": "ausgewogen",
+      "clearance": 8,
+      "cableSpace": 10,
+      "sideWindow": false,
+      "windowSide": "links (-X)",
+      "feetHeight": 10,
+      "dustFilters": true,
+      "ventilation": "Mesh-Front, Lochraster oben",
+      "fixing": "Schrauben",
+      "design": {
+        "cornerRadius": 6,
+        "chamfer": 1,
+        "pattern": "hex"
+      },
+      "profile": {
+        "size": "2020"
+      },
+      "target": {
+        "enabled": false,
+        "maxWidth": 0,
+        "maxDepth": 0,
+        "maxHeight": 0,
+        "maxVolume": 0
+      },
+      "notes": "",
+      "manufacturing": {
+        "method": "print",
+        "print": {
+          "material": "PETG",
+          "nozzle": 0.4,
+          "printer": "Bambu Lab A1 mini",
+          "bed": [
+            180,
+            180,
+            180
+          ],
+          "insert": "Einpressmutter M3 (Heat-Set)",
+          "pricePerKg": 20,
+          "split": true
+        },
+        "sheet": {
+          "material": "steel",
+          "finish": "Pulverbeschichtet"
+        },
+        "mixed": {
+          "printedParts": [
+            "wall_front"
+          ]
+        }
+      }
+    },
+    "components": [
+      {
+        "id": "motherboard-mxui7wk2vd47",
+        "type": "motherboard",
+        "label": "Mainboard",
+        "params": {
+          "formFactor": "Micro-ATX",
+          "componentHeight": 35,
+          "mass": 0.8,
+          "mount": "Schrauben"
+        },
+        "position": [
+          0,
+          0,
+          20.8
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ]
+      },
+      {
+        "id": "gpu-mxui7wk2w4dn",
+        "type": "gpu",
+        "label": "Grafikkarte",
+        "params": {
+          "preset": "Low-Profile 2-Slot (168×69×38)",
+          "length": 168,
+          "height": 69,
+          "thickness": 38,
+          "mass": 0.4,
+          "tdp": 75,
+          "mount": "Schrauben"
+        },
+        "position": [
+          -57.38,
+          38,
+          61.1
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ]
+      },
+      {
+        "id": "cooler-mxui7wk2xj4a",
+        "type": "cooler",
+        "label": "CPU-Kühler",
+        "params": {
+          "preset": "Low-Profile 47 mm",
+          "height": 47,
+          "width": 95,
+          "depth": 95,
+          "mass": 1,
+          "mount": "Schrauben"
+        },
+        "position": [
+          47,
+          27,
+          52.1
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ]
+      },
+      {
+        "id": "psu-mxui7wk2yzlb",
+        "type": "psu",
+        "label": "Netzteil",
+        "params": {
+          "formFactor": "SFX",
+          "depth": 100,
+          "fanSide": "oben",
+          "mass": 2,
+          "mount": "Schrauben"
+        },
+        "position": [
+          194.5,
+          72,
+          31.75
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "fan-mxui7wk2zybw",
+        "type": "fan",
+        "label": "Zuluft links vorne",
+        "params": {
+          "size": "92",
+          "thickness": 25,
+          "mountSide": "hinten (+Y)",
+          "airflow": "nach -Y",
+          "cfm": 0,
+          "argb": false,
+          "mount": "Schrauben"
+        },
+        "position": [
+          -134.5,
+          -60,
+          72.6
+        ],
+        "rotation": [
+          0,
+          0,
+          90
+        ]
+      },
+      {
+        "id": "fan-mxui7wk210wwg",
+        "type": "fan",
+        "label": "Zuluft links hinten",
+        "params": {
+          "size": "92",
+          "thickness": 25,
+          "mountSide": "hinten (+Y)",
+          "airflow": "nach -Y",
+          "cfm": 0,
+          "argb": false,
+          "mount": "Schrauben"
+        },
+        "position": [
+          -134.5,
+          50,
+          72.6
+        ],
+        "rotation": [
+          0,
+          0,
+          90
+        ]
+      },
+      {
+        "id": "drive25-mxui7wk211hg9",
+        "type": "drive25",
+        "label": "SSD",
+        "params": {
+          "height": "7",
+          "holes": "unten",
+          "mount": "Schrauben"
+        },
+        "position": [
+          194.5,
+          -80,
+          3.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "display-mxui7wk212xzw",
+        "type": "display",
+        "label": "Status-Display",
+        "params": {
+          "preset": "8,8\" Bar (233×73)",
+          "width": 233,
+          "height": 73,
+          "depth": 12,
+          "bezel": 4,
+          "touch": true,
+          "mount": "Schrauben"
+        },
+        "position": [
+          0,
+          -138,
+          45
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "variants": []
+  }
+}

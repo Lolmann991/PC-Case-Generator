@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pc-case-spec.schema.json",
+  "title": "pc-case-spec",
+  "description": "Export des PC-Case-Generator Editors: platzierte PC-Komponenten mit Schraublöchern, Öffnungen, Freiräumen und Fertigungsdaten. Einheit mm, Z oben.",
+  "type": "object",
+  "required": ["format", "version", "units", "case", "manufacturing", "components", "derived"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "pc-case-spec" },
+    "version": { "type": "integer", "minimum": 1 },
+    "generator": { "type": "string" },
+    "created": { "type": "string" },
+    "units": { "const": "mm" },
+    "coordinate_system": { "type": "object" },
+    "conventions": { "type": "object" },
+    "case": {
+      "type": "object",
+      "required": ["name", "style", "clearance_mm", "cable_space_mm", "feet_height_mm"],
+      "properties": {
+        "name": { "type": "string" },
+        "style": { "enum": ["hybrid", "frame", "panels", "profile"] },
+        "orientation": { "enum": ["tower", "desktop", "sandwich", "bench"] },
+        "goal": { "type": "string" },
+        "clearance_mm": { "type": "number", "minimum": 0 },
+        "cable_space_mm": { "type": "number", "minimum": 0 },
+        "side_window": { "type": "boolean" },
+        "window_side": { "type": "string" },
+        "feet_height_mm": { "type": "number", "minimum": 0 },
+        "dust_filters": { "type": "boolean" },
+        "ventilation": { "type": "string" },
+        "fixing": { "enum": ["Schrauben", "Rändelschrauben", "Magnete", "Rastnasen"] },
+        "design": {
+          "type": "object",
+          "properties": {
+            "corner_radius": { "type": "number", "minimum": 0 },
+            "chamfer": { "type": "number", "minimum": 0 },
+            "pattern": { "enum": ["hex", "round", "slots", "voronoi", "none"] }
+          }
+        },
+        "profile": { "type": "object" },
+        "target": { "type": "object" },
+        "notes": { "type": "string" }
+      }
+    },
+    "manufacturing": {
+      "type": "object",
+      "required": ["input", "computed"],
+      "properties": {
+        "input": { "type": "object", "required": ["method"] },
+        "computed": {
+          "type": "object",
+          "required": ["method", "material", "panel_thickness", "tray_thickness", "frame_profile"],
+          "properties": {
+            "method": { "enum": ["print", "sheet", "mixed"] },
+            "material": { "type": "string" },
+            "panel_thickness": { "type": "number", "exclusiveMinimum": 0 },
+            "tray_thickness": { "type": "number", "exclusiveMinimum": 0 },
+            "chassis_thickness": { "type": "number", "exclusiveMinimum": 0 },
+            "frame_profile": { "type": "object", "required": ["size"] },
+            "bed_size": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
+          }
+        }
+      }
+    },
+    "variants": { "type": "array", "items": { "type": "object", "required": ["name", "manufacturing"] } },
+    "components": { "type": "array", "items": { "$ref": "#/$defs/component" } },
+    "derived": {
+      "type": "object",
+      "required": ["interior_aabb", "exterior_aabb", "exterior_size", "volume_l", "collisions", "warnings"],
+      "properties": {
+        "interior_aabb": { "$ref": "#/$defs/aabb" },
+        "exterior_aabb": { "$ref": "#/$defs/aabb" },
+        "exterior_size": { "$ref": "#/$defs/vec3" },
+        "volume_l": { "type": "number" },
+        "collisions": { "type": "array", "items": { "type": "object", "required": ["severity", "a", "b", "kind"] } },
+        "checks": { "type": "array", "items": { "type": "object", "required": ["severity", "rule", "text"] } },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "cables": { "type": "object" },
+        "thermal": { "type": "object" },
+        "stability": { "type": ["object", "null"] }
+      }
+    },
+    "editor_state": { "type": "object" }
+  },
+  "$defs": {
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "aabb": { "type": "object", "required": ["min", "max"], "properties": { "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" } } },
+    "obb": {
+      "type": "object", "required": ["center", "size", "axes", "aabb"],
+      "properties": {
+        "center": { "$ref": "#/$defs/vec3" }, "size": { "$ref": "#/$defs/vec3" },
+        "axes": { "type": "object", "required": ["x", "y", "z"], "properties": { "x": { "$ref": "#/$defs/vec3" }, "y": { "$ref": "#/$defs/vec3" }, "z": { "$ref": "#/$defs/vec3" } } },
+        "aabb": { "$ref": "#/$defs/aabb" }
+      }
+    },
+    "component": {
+      "type": "object",
+      "required": ["id", "type", "label", "params", "transform", "world", "mounting_holes", "openings", "keepouts"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "enum": ["motherboard", "gpu", "psu", "cooler", "fan", "radiator", "drive35", "drive25", "bay525", "hotswap", "gpumount", "display", "ledstrip", "fanhub", "frontio", "handle", "caster", "custom", "keepout"] },
+        "label": { "type": "string" },
+        "params": { "type": "object" },
+        "external": { "type": "boolean" },
+        "mount_method": { "enum": ["Schrauben", "Gummi-entkoppelt", "Schiene", "Klemme", "Klett"] },
+        "transform": { "type": "object", "required": ["position", "rotation_deg"], "properties": { "position": { "$ref": "#/$defs/vec3" }, "rotation_deg": { "$ref": "#/$defs/vec3" } } },
+        "world": { "$ref": "#/$defs/obb" },
+        "mass_kg": { "type": "number", "minimum": 0 },
+        "heat_w": { "type": "number", "minimum": 0 },
+        "mounting_holes": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["position", "normal", "thread", "role"],
+            "properties": {
+              "position": { "$ref": "#/$defs/vec3" }, "normal": { "$ref": "#/$defs/vec3" },
+              "thread": { "type": "string" }, "role": { "enum": ["standoff", "screw", "bracket_screw"] },
+              "clearance_d": { "type": "number", "exclusiveMinimum": 0 }, "standoff_height": { "type": "number" }
+            }
+          }
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["shape", "role", "center", "normal"],
+            "properties": {
+              "shape": { "enum": ["rect", "circle"] }, "role": { "type": "string" },
+              "center": { "$ref": "#/$defs/vec3" }, "normal": { "$ref": "#/$defs/vec3" }, "u": { "$ref": "#/$defs/vec3" },
+              "width": { "type": "number" }, "height": { "type": "number" }, "diameter": { "type": "number" }
+            }
+          }
+        },
+        "keepouts": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/obb" }, { "type": "object", "required": ["role", "hard"] }] } },
+        "airflow": { "type": "array" },
+        "ports": { "type": "array", "items": { "type": "object", "required": ["kind", "dir", "position"] } }
+      }
+    }
+  }
+}
