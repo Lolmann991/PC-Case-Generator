@@ -3,7 +3,7 @@
   "format": "pc-case-spec",
   "version": 2,
   "generator": "PC-Case-Generator Editor 0.2",
-  "created": "2026-12-19T14:56:37.184Z",
+  "created": "2026-12-19T15:29:37.107Z",
   "units": "mm",
   "coordinate_system": {
     "x": "Breite: links -> rechts (von vorne gesehen)",
@@ -151,7 +151,7 @@
   "variants": [],
   "components": [
     {
-      "id": "motherboard-mxujiou813rb2",
+      "id": "motherboard-mxukp4k213dkx",
       "type": "motherboard",
       "type_label": "Mainboard",
       "label": "Mainboard",
@@ -595,7 +595,7 @@
       }
     },
     {
-      "id": "gpu-mxujiou8143b2",
+      "id": "gpu-mxukp4k214an4",
       "type": "gpu",
       "type_label": "Grafikkarte",
       "label": "Grafikkarte",
@@ -607,6 +607,11 @@
         "mass": 1.5,
         "tdp": 300,
         "mount": "Schrauben"
+      },
+      "attached_to": {
+        "id": "motherboard-mxukp4k213dkx",
+        "type": "motherboard",
+        "slot": 1
       },
       "external": false,
       "mount_method": "Schrauben",
@@ -854,7 +859,7 @@
       }
     },
     {
-      "id": "cooler-mxujiou815sr2",
+      "id": "cooler-mxukp4k2157av",
       "type": "cooler",
       "type_label": "CPU-Kühler",
       "label": "CPU-Kühler",
@@ -956,7 +961,7 @@
       ]
     },
     {
-      "id": "psu-mxujiou816cts",
+      "id": "psu-mxukp4k216lp2",
       "type": "psu",
       "type_label": "Netzteil",
       "label": "Netzteil",
@@ -1239,7 +1244,7 @@
       ]
     },
     {
-      "id": "drive25-mxujiou817zli",
+      "id": "drive25-mxukp4k217u31",
       "type": "drive25",
       "type_label": "SSD 2,5\"",
       "label": "SSD",
@@ -1468,12 +1473,12 @@
       {
         "axis": "y",
         "sign": 1,
-        "component": "psu-mxujiou816cts"
+        "component": "psu-mxukp4k216lp2"
       },
       {
         "axis": "z",
         "sign": -1,
-        "component": "drive25-mxujiou817zli"
+        "component": "drive25-mxukp4k217u31"
       }
     ],
     "interior_size": [
@@ -1521,8 +1526,8 @@
         {
           "kind": "atx24",
           "cable": "24-Pin ATX",
-          "from": "psu-mxujiou816cts",
-          "to": "motherboard-mxujiou813rb2",
+          "from": "psu-mxukp4k216lp2",
+          "to": "motherboard-mxukp4k213dkx",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 317,
@@ -1559,8 +1564,8 @@
         {
           "kind": "eps8",
           "cable": "CPU 8-Pin (EPS)",
-          "from": "psu-mxujiou816cts",
-          "to": "motherboard-mxujiou813rb2",
+          "from": "psu-mxukp4k216lp2",
+          "to": "motherboard-mxukp4k213dkx",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 226,
@@ -1597,8 +1602,8 @@
         {
           "kind": "pcie8",
           "cable": "PCIe 8-Pin",
-          "from": "psu-mxujiou816cts",
-          "to": "gpu-mxujiou8143b2",
+          "from": "psu-mxukp4k216lp2",
+          "to": "gpu-mxukp4k214an4",
           "from_label": "Netzteil",
           "to_label": "Grafikkarte",
           "length_mm": 505,
@@ -1635,8 +1640,8 @@
         {
           "kind": "pcie8",
           "cable": "PCIe 8-Pin",
-          "from": "psu-mxujiou816cts",
-          "to": "gpu-mxujiou8143b2",
+          "from": "psu-mxukp4k216lp2",
+          "to": "gpu-mxukp4k214an4",
           "from_label": "Netzteil",
           "to_label": "Grafikkarte",
           "length_mm": 509,
@@ -1673,8 +1678,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxujiou813rb2",
-          "to": "cooler-mxujiou815sr2",
+          "from": "motherboard-mxukp4k213dkx",
+          "to": "cooler-mxukp4k2157av",
           "from_label": "Mainboard",
           "to_label": "CPU-Kühler",
           "length_mm": 152,
@@ -1711,8 +1716,8 @@
         {
           "kind": "sata_power",
           "cable": "SATA-Strom",
-          "from": "psu-mxujiou816cts",
-          "to": "drive25-mxujiou817zli",
+          "from": "psu-mxukp4k216lp2",
+          "to": "drive25-mxukp4k217u31",
           "from_label": "Netzteil",
           "to_label": "SSD",
           "length_mm": 102,
@@ -1749,8 +1754,8 @@
         {
           "kind": "sata_data",
           "cable": "SATA-Daten",
-          "from": "motherboard-mxujiou813rb2",
-          "to": "drive25-mxujiou817zli",
+          "from": "motherboard-mxukp4k213dkx",
+          "to": "drive25-mxukp4k217u31",
           "from_label": "Mainboard",
           "to_label": "SSD",
           "length_mm": 419,
@@ -1819,7 +1824,7 @@
     },
     "tray_and_cable_space": [
       {
-        "owner": "motherboard-mxujiou813rb2",
+        "owner": "motherboard-mxukp4k213dkx",
         "center": [
           0,
           0,
@@ -1926,7 +1931,7 @@
     },
     "components": [
       {
-        "id": "motherboard-mxujiou813rb2",
+        "id": "motherboard-mxukp4k213dkx",
         "type": "motherboard",
         "label": "Mainboard",
         "params": {
@@ -1947,7 +1952,7 @@
         ]
       },
       {
-        "id": "gpu-mxujiou8143b2",
+        "id": "gpu-mxukp4k214an4",
         "type": "gpu",
         "label": "Grafikkarte",
         "params": {
@@ -1968,10 +1973,14 @@
           0,
           90,
           0
-        ]
+        ],
+        "attach": {
+          "to": "motherboard-mxukp4k213dkx",
+          "slot": 0
+        }
       },
       {
-        "id": "cooler-mxujiou815sr2",
+        "id": "cooler-mxukp4k2157av",
         "type": "cooler",
         "label": "CPU-Kühler",
         "params": {
@@ -1994,7 +2003,7 @@
         ]
       },
       {
-        "id": "psu-mxujiou816cts",
+        "id": "psu-mxukp4k216lp2",
         "type": "psu",
         "label": "Netzteil",
         "params": {
@@ -2016,7 +2025,7 @@
         ]
       },
       {
-        "id": "drive25-mxujiou817zli",
+        "id": "drive25-mxukp4k217u31",
         "type": "drive25",
         "label": "SSD",
         "params": {

@@ -2,6 +2,7 @@
 import { LIBRARY, paramSchema, buildComponent, applyPreset, CABLES, MOUNT_METHODS } from '../library.js';
 import { PRINT_MATERIALS, SHEET_MATERIALS, PRINTERS, PROFILES, MIXED_PARTS } from '../manufacturing.js';
 import { icon } from './icons.js';
+import { seatOptions, slotsUsed } from '../fit.js';
 import { h, row, numberField, selectField, textField, toggle, segmented, vecField, section, button, toast, ask } from './kit.js';
 
 const TABS = [
@@ -108,6 +109,30 @@ export class Inspector {
       props.append(row(s.label, this.paramInput(c, key, s), { unit: s.unit }));
     }
     this.el.append(section('Eigenschaften', props, { key: 'obj-props' }));
+
+    // Steckplatz (GPU) bzw. aufgesetzte Karte (Riser-Halterung)
+    if (c.type === 'gpu') {
+      const comps = app.state.components;
+      const opts = seatOptions(comps);
+      const value = c.attach ? `${c.attach.to}:${c.attach.slot || 0}` : '';
+      const hint = c.attach
+        ? `Sitzt fest ${app.seatName(c.attach)} und folgt dem Träger. Belegt ${slotsUsed(c)} Slot${slotsUsed(c) > 1 ? 's' : ''}. Ziehen oder ←/→/↑/↓ springt zum Nachbar-Slot.`
+        : (opts.length > 1 ? 'Frei platziert: Slot wählen oder die Karte in die Nähe eines Slots ziehen, dann rastet sie ein.' : 'Füge ein Mainboard oder eine vertikale GPU-Halterung hinzu, dann steckt die Karte automatisch.');
+      this.el.append(section('Steckplatz', h('div', { class: 'card' },
+        row('Slot', selectField(opts.map((o) => [o.value, o.label]), value, (v) => app.attachGpu(c, v))),
+        h('div', { class: 'muted', text: hint, style: { padding: '2px 0 8px' } })), { key: 'obj-seat' }));
+    } else if (c.type === 'gpumount') {
+      const gpus = app.state.components.filter((g) => g.type === 'gpu');
+      const on = gpus.find((g) => g.attach?.to === c.id);
+      const opts = [['', 'keine'], ...gpus.map((g) => [g.id, g.label])];
+      this.el.append(section('Grafikkarte', h('div', { class: 'card' },
+        row('Aufgesetzt', selectField(opts, on?.id || '', (id) => {
+          if (on && on.id !== id) app.attachGpu(on, '');
+          const g = gpus.find((x) => x.id === id);
+          if (g) app.attachGpu(g, `${c.id}:0`);
+        })),
+        h('div', { class: 'muted', text: on ? 'Die Karte sitzt mit den Slotblechen auf der Halterung und bewegt sich mit ihr. „Kontaktkante“ oben dreht sie um (Lüfter zur anderen Seite).' : 'Wähle die Karte, die über das Riser-Kabel hier sitzen soll.', style: { padding: '2px 0 8px' } })), { key: 'obj-seat' }));
+    }
 
     // Lage
     const pos = vecField(c.position, app.prefs.snap.move || 1, (i, v) => { c.position[i] = v; app.updateComp(c); }, () => app.commit());

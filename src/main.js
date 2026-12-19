@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { Viewer } from './viewer.js';
 import { LIBRARY, CATEGORY_ORDER } from './library.js';
-import { buildSpec, resolveComponent, obbAabb, SPEC_FORMAT } from './spec.js';
+import { buildSpec, resolveComponent, obbAabb, obbOverlap, SPEC_FORMAT } from './spec.js';
 import { TEMPLATES, defaultSettings, migrateSettings, makeComp, newId } from './templates.js';
 import { loadPresets, addPreset, removePreset, exportPresets, importPresets } from './presets.js';
 import { makeZip, SKILL_FILES } from './zip.js';
+import { applySeat, firstFreeSeat, nearestSeat, seatTransform, slotCount } from './fit.js';
 import { icon } from './ui/icons.js';
 import { h, esc, toast, popover, sheet, ask, palette, segmented, button } from './ui/kit.js';
 import { Inspector } from './ui/inspector.js';
@@ -44,6 +45,7 @@ export const app = {
   stls: [],
 };
 const history = { stack: [], index: -1 };
+const dragged = new Set();
 
 // ---------------------------------------------------------------- Viewer
 const viewer = new Viewer($('#viewport'), $('#labels'), {
@@ -52,12 +54,13 @@ const viewer = new Viewer($('#viewport'), $('#labels'), {
   onTransform: (updates) => {
     for (const u of updates) {
       const c = findComp(u.id);
-      if (c) { c.position = u.position; c.rotation = u.rotation; }
+      if (c) { c.position = u.position; c.rotation = u.rotation; dragged.add(c.id); }
     }
+    reseatAll(dragged);
     inspector.syncTransform();
     scheduleDerived(120);
   },
-  onTransformEnd: () => commit(),
+  onTransformEnd: () => { snapDragged(); commit(); },
 });
 app.viewer = viewer;
 const inspector = new Inspector(app, $('#inspector'), $('#tabs'));
@@ -77,9 +80,66 @@ function download(name, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+// ---------------------------------------------------------------- Steckplätze (GPU auf Mainboard-Slot / Riser)
+/** Alle eingesteckten Karten aus ihrem Träger neu berechnen. `skip`: gerade frei gezogene Karten. */
+function reseatAll(skip = new Set()) {
+  for (const g of app.state.components) {
+    if (g.type !== 'gpu' || !g.attach) continue;
+    if (skip.has(g.id) && !skip.has(g.attach.to)) continue;
+    const before = `${g.position}|${g.rotation}`;
+    const ok = applySeat(g, app.state.components);
+    if (!ok || `${g.position}|${g.rotation}` !== before) viewer.syncTransform(g);
+  }
+}
+app.reseatAll = reseatAll;
+
+const seatName = (seat) => {
+  const host = seat && findComp(seat.to);
+  if (!host) return 'frei platziert';
+  return host.type === 'gpumount' ? `auf ${host.label} (Riser)` : `in PCIe-Slot ${seat.slot + 1}`;
+};
+
+/** Nach dem Ziehen: Karte rastet im nächsten Steckplatz ein, weit weg gezogen wird sie frei. */
+function snapDragged() {
+  for (const id of dragged) {
+    const g = findComp(id);
+    if (!g || g.type !== 'gpu' || (g.attach && dragged.has(g.attach.to))) continue;
+    const n = nearestSeat(g, app.state.components);
+    const old = g.attach && `${g.attach.to}:${g.attach.slot}`;
+    if (n && n.dist < 60) {
+      g.attach = { to: n.to, slot: n.slot };
+      applySeat(g, app.state.components);
+      viewer.syncTransform(g);
+      if (old !== `${n.to}:${n.slot}`) toast(`${g.label} ${seatName(g.attach)}`, 'gpu');
+    } else if (g.attach) {
+      delete g.attach;
+      toast(`${g.label} frei platziert (zurück: in die Nähe eines Slots ziehen)`, 'gpu');
+    }
+  }
+  const had = dragged.size;
+  dragged.clear();
+  if (had) inspector.render(); else inspector.syncTransform();
+}
+
+/** Steckplatz setzen: value "id:slot" oder "" für frei. */
+app.attachGpu = (g, value) => {
+  if (!value) { delete g.attach; toast(`${g.label} frei platziert`, 'gpu'); }
+  else {
+    const [to, slot] = value.split(':');
+    g.attach = { to, slot: Number(slot) || 0 };
+    applySeat(g, app.state.components);
+    toast(`${g.label} ${seatName(g.attach)}`, 'gpu');
+  }
+  viewer.syncTransform(g);
+  commit();
+  inspector.render();
+};
+app.seatName = seatName;
+
 // ---------------------------------------------------------------- Verlauf
 function snapshot() { return JSON.stringify(app.state); }
 export function commit() {
+  reseatAll();
   const snap = snapshot();
   if (history.stack[history.index] !== snap) {
     history.stack = history.stack.slice(0, history.index + 1);
@@ -206,6 +266,38 @@ function halfAlong(comp, n) {
   return r.obb.axes.reduce((s, a, k) => s + Math.abs(a.dot(n)) * r.obb.half[k], 0);
 }
 
+/**
+ * Halterung so an die Rückseite stellen, dass die senkrechte Karte möglichst dort sitzt, wo sie vorher war,
+ * ohne mit anderen Teilen zu kollidieren (kleinster Versatz gewinnt).
+ */
+function placeMountFor(g, mount) {
+  const others = app.state.components.filter((c) => c !== g && c !== mount && c.type !== 'keepout' && !LIBRARY[c.type]?.external)
+    .map((c) => resolveComponent(c).obb);
+  const old = obbAabb(resolveComponent(g).obb);
+  const back = app.spec.derived.components_aabb.max[1];
+  const D = resolveComponent(mount).built.size[1];
+  mount.position = [0, r2(back - D / 2), 0];
+  const probe = { ...g, attach: { to: mount.id, slot: 0 } };
+  const seatAt = () => { applySeat(probe, [mount, probe]); return probe; };
+  seatAt();
+  // Versatz Karte ↔ Halterung, dann Kartenmitte auf die alte Kartenmitte legen
+  const target = [0, 2].map((i) => (old.min[i] + old.max[i]) / 2);
+  const off = [probe.position[0] - mount.position[0], probe.position[2] - mount.position[2]];
+  let best = null;
+  for (let dx = -120; dx <= 120; dx += 10) for (let dz = -160; dz <= 160; dz += 10) {
+    const cost = Math.abs(dx) + Math.abs(dz);
+    if (best && cost >= best.cost) continue;
+    mount.position[0] = r2(target[0] - off[0] + dx);
+    mount.position[2] = r2(target[1] - off[1] + dz);
+    const rm = resolveComponent(mount), rc = resolveComponent(seatAt());
+    if (obbAabb(rm.obb).min[2] < 0 || obbAabb(rc.obb).min[2] < 0) continue;
+    if (others.some((o) => obbOverlap(o, rm.obb) || obbOverlap(o, rc.obb))) continue;
+    best = { cost, p: [...mount.position] };
+  }
+  if (best) mount.position = best.p;
+  else { mount.position[0] = r2(target[0] - off[0]); mount.position[2] = r2(target[1] - off[1]); toast('Kein kollisionsfreier Platz gefunden: Halterung bitte verschieben, die Karte folgt.', 'alert'); }
+}
+
 export function addComponent(type, opts = {}) {
   const preset = opts.preset;
   const comp = makeComp(type, preset?.name || nextLabel(type), preset ? JSON.parse(JSON.stringify(preset.params)) : {});
@@ -229,7 +321,28 @@ export function addComponent(type, opts = {}) {
   } else {
     dropToFloor(comp);
   }
-  app.state.components.push(comp);
+  if (type === 'gpumount') {
+    // Halterung an die Rückseite neben die Karte stellen und die Karte daraufsetzen
+    const g = app.state.components.find((c) => c.type === 'gpu' && !(c.attach && findComp(c.attach.to)?.type === 'gpumount'));
+    app.state.components.push(comp);
+    if (g) {
+      if (!opts.at && app.spec) placeMountFor(g, comp);
+      g.attach = { to: comp.id, slot: 0 }; applySeat(g, app.state.components); viewer.syncTransform(g);
+      // kürzestes passendes Riser-Kabel wählen
+      const need = buildSpec(app.state).derived.cables?.cables.find((c) => c.kind === 'riser' && c.to === comp.id);
+      const lengths = LIBRARY.gpumount.params.riserLength.options.map(Number);
+      const fit = need && lengths.find((L) => L >= need.length_mm);
+      if (fit) comp.params.riserLength = String(fit);
+      toast(`${g.label} auf die Halterung gesetzt${fit ? `, Riser ${fit} mm` : ''} (Strg+Z macht es rückgängig)`, 'gpu');
+    }
+  } else if (type === 'gpu') {
+    app.state.components.push(comp);
+    const seat = opts.at ? nearestSeat(comp, app.state.components) : null;
+    const pick = seat && seat.dist < 150 ? { to: seat.to, slot: seat.slot } : firstFreeSeat(comp, app.state.components);
+    if (pick) { comp.attach = pick; applySeat(comp, app.state.components); toast(`${comp.label} ${seatName(pick)}`, 'gpu'); }
+  } else {
+    app.state.components.push(comp);
+  }
   viewer.upsert(comp);
   if (LIBRARY[type]?.external) {
     // Masse/Füße ändern die Hülle: alle Außenteile nachziehen
@@ -243,6 +356,10 @@ app.addComponent = addComponent;
 
 export function updateComp(comp, opts = {}) {
   if (opts.rebuild) viewer.upsert(comp); else viewer.syncTransform(comp);
+  if (comp.type === 'gpu' && comp.attach && !opts.rebuild) {
+    // eingesteckte Karte wurde per Zahl verschoben: einrasten oder lösen wie beim Ziehen
+    dragged.add(comp.id); clearTimeout(updateComp.t); updateComp.t = setTimeout(() => { snapDragged(); commit(); }, 600);
+  } else reseatAll(dragged);
   scheduleDerived(opts.rebuild ? 30 : 60);
 }
 app.updateComp = updateComp;
@@ -327,7 +444,14 @@ app.duplicate = () => {
     if (c.groupId) k.groupId = gmap[c.groupId] ||= newId('g');
     return k;
   });
+  const idMap = Object.fromEntries(comps.map((c, i) => [c.id, copies[i].id]));
+  for (const k of copies) {
+    if (k.type !== 'gpu' || !k.attach) continue;
+    if (idMap[k.attach.to]) k.attach.to = idMap[k.attach.to];
+    else { delete k.attach; }
+  }
   app.state.components.push(...copies);
+  for (const k of copies) if (k.type === 'gpu' && !k.attach) { const s = firstFreeSeat(k, app.state.components); if (s) { k.attach = s; applySeat(k, app.state.components); } }
   copies.forEach((c) => viewer.upsert(c));
   commit();
   select(copies.map((c) => c.id), { raw: true });
@@ -397,9 +521,21 @@ app.applyVariant = (id) => {
 app.deleteVariant = (id) => { app.state.variants = app.state.variants.filter((v) => v.id !== id); commit(); inspector.render(); };
 
 // ---------------------------------------------------------------- Projekt laden / speichern
+/** Ältere Projekte: frei platzierte Karten in den nächsten Slot stecken, wenn sie in der Nähe sitzen. */
+function seatLoose() {
+  let seated = 0;
+  for (const g of app.state.components) {
+    if (g.type !== 'gpu' || g.attach) continue;
+    const n = nearestSeat(g, app.state.components);
+    if (n && n.dist < 60) { g.attach = { to: n.to, slot: n.slot }; applySeat(g, app.state.components); seated++; }
+  }
+  if (seated) setTimeout(() => toast(seated > 1 ? `${seated} Grafikkarten in Slots eingerastet` : `Grafikkarte in den nächsten Slot eingerastet`, 'gpu'), 400);
+}
+
 function setProject(state, fit = true) {
   app.state = { settings: migrateSettings(state.settings), components: state.components || [], variants: state.variants || [] };
   app.selection = [];
+  seatLoose();
   viewer.setComponents(app.state.components);
   viewer.setSelection([]);
   commit();
@@ -818,7 +954,28 @@ function openPalette() {
 function nudge(axis, amount) {
   const comps = selectedComps();
   if (!comps.length) return;
+  const sel = new Set(app.selection);
+  for (const g of comps.filter((c) => c.type === 'gpu' && c.attach && !sel.has(c.attach.to))) {
+    const host = findComp(g.attach.to);
+    const cur = seatTransform(g, host, g.attach.slot).position;
+    const cand = [g.attach.slot - 1, g.attach.slot + 1].filter((k) => host.type === 'motherboard' && k >= 0 && k < slotCount(host))
+      .map((k) => ({ k, d: seatTransform(g, host, k).position[axis] - cur[axis] }))
+      .filter((o) => Math.sign(o.d) === Math.sign(amount) && Math.abs(o.d) > 1);
+    // Taste quer zur Slotreihe: ↑/→/Bild↑ = Slot näher zur CPU, ↓/←/Bild↓ = weiter weg
+    if (!cand.length && host.type === 'motherboard') {
+      const k = g.attach.slot + (amount > 0 ? -1 : 1);
+      if (k >= 0 && k < slotCount(host)) {
+        const along = Math.abs(seatTransform(g, host, k).position[axis] - cur[axis]) > 1;
+        if (!along) cand.push({ k });
+      }
+    }
+    if (cand.length) { g.attach.slot = cand[0].k; applySeat(g, app.state.components); viewer.syncTransform(g); toast(`${g.label} ${seatName(g.attach)}`, 'gpu'); }
+  }
+  const free = comps.filter((c) => !(c.type === 'gpu' && c.attach && !sel.has(c.attach.to)));
+  if (!free.length) { inspector.syncTransform(); clearTimeout(nudge.t); nudge.t = setTimeout(commit, 400); scheduleDerived(80); return; }
+  comps.splice(0, comps.length, ...free);
   comps.forEach((c) => { c.position[axis] = r2(c.position[axis] + amount); viewer.syncTransform(c); });
+  reseatAll(new Set(comps.map((c) => c.id)));
   inspector.syncTransform();
   clearTimeout(nudge.t); nudge.t = setTimeout(commit, 400);
   scheduleDerived(80);
@@ -918,6 +1075,7 @@ viewer.setLayers(prefs.layers);
 applyTheme();
 applyPanels();
 renderViewbar();
+seatLoose();
 viewer.setComponents(app.state.components);
 commit();
 renderAll();

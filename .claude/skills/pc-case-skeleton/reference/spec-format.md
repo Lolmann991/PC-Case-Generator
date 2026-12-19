@@ -43,6 +43,7 @@ Massen in **kg**, Leistung in **W**, Luft in **CFM**.
 | `id`, `type`, `type_label`, `label` | Typen: `motherboard`, `gpu`, `psu`, `cooler`, `fan`, `radiator`, `drive35`, `drive25`, `bay525`, `hotswap`, `gpumount`, `display`, `ledstrip`, `fanhub`, `frontio`, `handle`, `caster`, `custom`, `keepout` |
 | `params` | Editor-Parameter (Formfaktor, Maße, Vorlage, `mount` …) |
 | `group` | Gruppen-ID, falls gruppiert |
+| `attached_to` | nur GPU: Steckplatz `{id, type, slot}`; `type: motherboard` = PCIe-Slot `slot` (1 = oberster, an der CPU), `type: gpumount` = auf der Riser-Halterung (deren Slotblech-Löcher tragen die Karte, die eigenen Slotblech-Löcher der GPU werden dann nicht angebunden) |
 | `external` | `true` für Teile außen am Gehäuse (Griff, Rolle); nicht im Innenraum |
 | `mount_method` | `Schrauben`, `Gummi-entkoppelt`, `Schiene`, `Klemme`, `Klett` |
 | `transform` | `position` (Mittelpunkt), `rotation_deg` (Euler XYZ) |

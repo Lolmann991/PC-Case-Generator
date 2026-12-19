@@ -233,6 +233,7 @@ export function buildSpec(state) {
       label: r.comp.label,
       params: r.comp.params,
       ...(r.comp.groupId ? { group: r.comp.groupId } : {}),
+      ...(r.comp.attach ? { attached_to: { id: r.comp.attach.to, type: resolved.find((x) => x.comp.id === r.comp.attach.to)?.comp.type, slot: (r.comp.attach.slot || 0) + 1 } } : {}),
       external: !!r.def.external,
       mount_method: r.built.mount,
       transform: { position: r.comp.position.map(r2), rotation_deg: r.comp.rotation.map(r2), euler_order: 'XYZ' },

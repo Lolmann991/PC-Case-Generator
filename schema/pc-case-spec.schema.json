@@ -104,6 +104,7 @@
         "params": { "type": "object" },
         "external": { "type": "boolean" },
         "mount_method": { "enum": ["Schrauben", "Gummi-entkoppelt", "Schiene", "Klemme", "Klett"] },
+        "attached_to": { "type": "object", "required": ["id", "slot"], "properties": { "id": { "type": "string" }, "type": { "enum": ["motherboard", "gpumount"] }, "slot": { "type": "integer", "minimum": 1 } } },
         "transform": { "type": "object", "required": ["position", "rotation_deg"], "properties": { "position": { "$ref": "#/$defs/vec3" }, "rotation_deg": { "$ref": "#/$defs/vec3" } } },
         "world": { "$ref": "#/$defs/obb" },
         "mass_kg": { "type": "number", "minimum": 0 },

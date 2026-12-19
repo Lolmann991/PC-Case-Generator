@@ -159,14 +159,14 @@ export function analyseCompat(resolved, settings, derived) {
       add('info', 'gpu_sag', `${g.comp.label} ist lang/schwer (${g.comp.params.length} mm, ${g.built.mass} kg): GPU-Stütze einplanen.`, [g.comp.id]);
     }
     // Slotraster
-    if (mb && !mount && mb.built.info?.slot_centers_local_z) {
+    if (mb && !mount && !g.comp.attach && mb.built.info?.slot_centers_local_z) {
       const bracket = g.built.holes.find((h) => h.role === 'bracket_screw');
       if (bracket) {
         const w = g.P(bracket.p);
         const local = mb.obb.axes[2].dot(new Vector3().subVectors(w, mb.obb.c));
         const target = mb.built.info.slot_centers_local_z.map((z) => z - 0);
         const best = Math.min(...target.map((z) => Math.abs(local - z)));
-        if (best > 3) add('warning', 'gpu_slot_alignment', `${g.comp.label} sitzt nicht auf dem Slotraster des Mainboards (Abweichung ${r1(best)} mm). Raster „Slot (20,32)“ nutzen.`, [g.comp.id]);
+        if (best > 3) add('warning', 'gpu_slot_alignment', `${g.comp.label} sitzt nicht auf dem Slotraster des Mainboards (Abweichung ${r1(best)} mm). Im Inspektor unter „Steckplatz“ einen PCIe-Slot wählen, dann sitzt sie automatisch richtig.`, [g.comp.id]);
       }
     }
   }

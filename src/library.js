@@ -451,17 +451,21 @@ export const LIBRARY = {
       slots: { label: 'Slotbreite', type: 'number', min: 2, max: 4, step: 1, default: 3 },
       riserLength: { label: 'Riser-Kabellänge', type: 'select', options: ['150', '200', '250', '300', '400'], default: '200' },
       pcieGen: { label: 'PCIe-Generation', type: 'select', options: ['4.0', '5.0'], default: '4.0' },
+      edge: { label: 'Kontaktkante der GPU', type: 'select', options: ['unten', 'oben'], default: 'unten',
+        hint: 'unten: Lüfter zeigen nach −X · oben (Riser von oben, typisch Sandwich): Lüfter zeigen nach +X' },
     },
     build(p) {
       const S = Math.round(p.slots);
       const W = S * SLOT_PITCH + 20, H = 140, D = 18;
-      // Halterung: steht hinten, Slotbleche der GPU werden hier verschraubt (Rückwand +Y)
+      const up = p.edge === 'oben' ? 1 : -1; // Seite des Riser-Steckers
+      // Halterung: steht hinten, Slotbleche der GPU werden hier verschraubt (Rückwand +Y).
+      // Die Slotblech-Laschen liegen gegenüber der Kontaktkante.
       const holes = faceHoles([W, D, H], '+Y', 8, 'M3', 'screw');
-      for (let i = 0; i < S; i++) holes.push(hole([-W / 2 + 10 + SLOT_PITCH / 2 + i * SLOT_PITCH, -D / 2, H / 2 - 6], [0, 1, 0], 'M3 / 6-32', 'bracket_screw', { clearance_d: 3.5 }));
+      for (let i = 0; i < S; i++) holes.push(hole([-W / 2 + 10 + SLOT_PITCH / 2 + i * SLOT_PITCH, -D / 2, -up * (H / 2 - 6)], [0, 1, 0], 'M3 / 6-32', 'bracket_screw', { clearance_d: 3.5 }));
       return {
         size: [W, D, H], mass: 0.4, heat: 0, holes,
-        openings: [{ shape: 'rect', role: 'vertical_slots', center: [0, D / 2, -6], n: [0, 1, 0], u: [1, 0, 0], width: S * SLOT_PITCH, height: 112 }],
-        keepouts: [], ports: [port('riser', [0, -D / 2, -H / 2 + 10], 'in', { length: Number(p.riserLength) })],
+        openings: [{ shape: 'rect', role: 'vertical_slots', center: [0, D / 2, up * 6], n: [0, 1, 0], u: [1, 0, 0], width: S * SLOT_PITCH, height: 112 }],
+        keepouts: [], ports: [port('riser', [0, -D / 2, up * (H / 2 - 10)], 'in', { length: Number(p.riserLength) })],
         details: [],
         info: { riser_length: Number(p.riserLength), pcie_gen: p.pcieGen },
       };

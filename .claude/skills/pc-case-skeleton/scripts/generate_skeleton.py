@@ -1163,9 +1163,12 @@ class Generator:
             if comp['type'] == 'motherboard':
                 self.build_tray(comp)
             groups = defaultdict(list)
+            on_riser = (comp.get('attached_to') or {}).get('type') == 'gpumount'
             for h in comp.get('mounting_holes', []):
                 if comp['type'] == 'motherboard' and h['role'] == 'standoff':
                     continue
+                if on_riser and h['role'] == 'bracket_screw':
+                    continue  # Slotbleche sitzen auf der Riser-Halterung, die selbst befestigt wird
                 d = dominant(h['normal'])
                 groups[(d, h['role'], tuple(round(x, 2) for x in h['normal']))].append(h)
             for hs in groups.values():

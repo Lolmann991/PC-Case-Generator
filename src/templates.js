@@ -1,6 +1,7 @@
 // Vorlagen für neue Projekte und Standard-Einstellungen.
 import { defaultParams, applyPreset } from './library.js';
 import { defaultManufacturing } from './manufacturing.js';
+import { firstFreeSeat, applySeat } from './fit.js';
 
 export function defaultSettings() {
   return {
@@ -113,7 +114,7 @@ export const TEMPLATES = {
       return { settings: s, components: [
         C('motherboard', 'Mainboard', { formFactor: 'Mini-ITX' }, [0, 0, 120]),
         C('gpu', 'Grafikkarte', { preset: 'RTX 4070 Founders (244×112×40)' }, [47, -37, 91], [0, -90, 0]),
-        C('gpumount', 'GPU-Halterung', { slots: 3, riserLength: '200' }, [47, 94, 91]),
+        C('gpumount', 'GPU-Halterung', { slots: 3, riserLength: '300', edge: 'oben' }, [58, 94, 91]),
         C('cooler', 'CPU-Kühler', { preset: 'Low-Profile 47 mm' }, [-31.3, -10, 130]),
         C('psu', 'Netzteil', { formFactor: 'SFX', depth: 100, fanSide: 'unten' }, [-40, -175, 31.75], [0, 0, 180]),
         C('fan', 'Abluft oben', { size: '120', mountSide: 'hinten (+Y)', airflow: 'nach +Y' }, [-61, -10, 217.5], [90, 0, 0]),
@@ -157,3 +158,16 @@ export const TEMPLATES = {
     make() { return { settings: defaultSettings(), components: [] }; },
   },
 };
+
+// Grafikkarten in jeder Vorlage fest einstecken (Riser-Halterung, sonst erster freier Mainboard-Slot)
+for (const t of Object.values(TEMPLATES)) {
+  const make = t.make;
+  t.make = () => {
+    const st = make();
+    for (const g of st.components.filter((c) => c.type === 'gpu')) {
+      const seat = firstFreeSeat(g, st.components);
+      if (seat) { g.attach = seat; applySeat(g, st.components); }
+    }
+    return st;
+  };
+}

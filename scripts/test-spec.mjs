@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { buildSpec, obbOverlap, resolveComponent } from '../src/spec.js';
 import { TEMPLATES, migrateSettings, makeComp } from '../src/templates.js';
 import { defaultManufacturing } from '../src/manufacturing.js';
+import { seatTransform, firstFreeSeat, applySeat, nearestSeat, slotsUsed } from '../src/fit.js';
 import { LIBRARY } from '../src/library.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,6 +73,46 @@ const b = resolveComponent(makeComp('custom', 'b', { width: 100, depth: 100, hei
 const c = resolveComponent(makeComp('custom', 'c', { width: 100, depth: 100, height: 100 }, [100.2, 0, 50]));
 obbOverlap(a.obb, b.obb) > 0 ? ok('gedrehte Boxen überlappen') : fail('gedrehte Überlappung nicht erkannt');
 obbOverlap(a.obb, c.obb) === 0 ? ok('berührende Boxen gelten nicht als Kollision') : fail('Berührung als Kollision gewertet');
+
+console.log('Steckplätze (GPU)');
+{
+  const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  // gedrehtes, verschobenes Board: erste Slotblech-Schraube liegt genau auf der Slotmitte
+  const mb = makeComp('motherboard', 'MB', { formFactor: 'ATX' }, [40, -20, 300], [10, 25, 90]);
+  const g = makeComp('gpu', 'G', { length: 300, height: 125, thickness: 55 });
+  const comps = [mb, g];
+  for (const k of [0, 3, 6]) {
+    g.attach = { to: mb.id, slot: k }; applySeat(g, comps);
+    const rm = resolveComponent(mb), rg = resolveComponent(g);
+    const zLocal = rm.built.info.slot_centers_local_z[k];
+    const bracket = rg.P(rg.built.holes.find((h) => h.role === 'bracket_screw').p);
+    const local = rm.obb.axes[2].dot(bracket.clone().sub(rm.obb.c));
+    Math.abs(local - zLocal) < 0.05 ? ok(`gedrehtes Board, Slot ${k + 1}: Slotblech auf Slotmitte`) : fail(`Slot ${k + 1}: Abweichung ${(local - zLocal).toFixed(2)} mm`);
+  }
+  const spec = buildSpec({ settings: TEMPLATES.atx.make().settings, components: comps });
+  spec.derived.checks.some((c) => c.rule === 'gpu_slot_alignment') ? fail('Slotraster-Warnung trotz Steckplatz') : ok('keine Slotraster-Warnung');
+  spec.components.find((c) => c.type === 'gpu').attached_to?.slot === 7 ? ok('Export: attached_to mit Slotnummer') : fail('attached_to fehlt');
+  // zweite Karte bekommt den nächsten freien Slot unterhalb der ersten
+  g.attach = { to: mb.id, slot: 0 }; applySeat(g, comps);
+  const g2 = makeComp('gpu', 'G2', { length: 200, height: 110, thickness: 40 });
+  const seat2 = firstFreeSeat(g2, [...comps, g2]);
+  seat2?.slot === slotsUsed(g) ? ok(`zweite Karte → Slot ${seat2.slot + 1} (erste belegt ${slotsUsed(g)})`) : fail(`zweite Karte falsch: ${JSON.stringify(seat2)}`);
+  // nach Verschieben rastet sie im nächsten Slot ein
+  const moved = { ...g, position: seatTransform(g, mb, 4).position.map((v) => v + 7) };
+  nearestSeat(moved, comps).slot === 4 ? ok('Einrasten: nächster Slot gefunden') : fail('Einrasten falsch');
+  // Riser: Slotbleche der Karte liegen auf den Schrauben der Halterung (beide Kontaktkanten)
+  for (const edge of ['unten', 'oben']) {
+    const m = makeComp('gpumount', 'M', { slots: 3, edge }, [30, 100, 150], [0, 0, 30]);
+    const c = makeComp('gpu', 'C', { preset: 'RTX 4070 Founders (244×112×40)' });
+    c.attach = { to: m.id, slot: 0 }; applySeat(c, [m, c]);
+    const rm = resolveComponent(m), rc = resolveComponent(c);
+    const mh = rm.built.holes.filter((h) => h.role === 'bracket_screw').map((h) => rm.P(h.p).toArray());
+    const ch = rc.built.holes.filter((h) => h.role === 'bracket_screw').map((h) => rc.P(h.p).toArray());
+    const worst = Math.max(...ch.map((p) => Math.min(...mh.map((q) => dist(p, q)))));
+    worst < 5 ? ok(`Riser (Kontaktkante ${edge}): Slotbleche auf der Halterung (max. ${worst.toFixed(1)} mm)`) : fail(`Riser ${edge}: ${worst.toFixed(1)} mm daneben`);
+    obbOverlap(rm.obb, rc.obb) === 0 ? ok(`Riser (${edge}): Karte kollidiert nicht mit der Halterung`) : fail(`Riser ${edge}: Kollision`);
+  }
+}
 
 console.log('Generator (Skill-Skript)');
 const py = spawnSync('python3', ['--version']);
