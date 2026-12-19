@@ -220,6 +220,8 @@ export function addComponent(type, opts = {}) {
     const p = opts.at.point.clone().addScaledVector(axis, halfAlong(comp, axis));
     for (let i = 0; i < 3; i++) if (i !== a) p.setComponent(i, snap(p.getComponent(i)));
     comp.position = p.toArray().map(r2);
+  } else if (LIBRARY[type]?.external && placeExternal(comp)) {
+    // an die Hülle angedockt
   } else if (app.spec && app.state.components.length) {
     const box = app.spec.derived.components_aabb;
     comp.position = [r2(snap(box.min[0] - 60 - halfAlong(comp, new THREE.Vector3(1, 0, 0)))), 0, 0];
@@ -229,6 +231,10 @@ export function addComponent(type, opts = {}) {
   }
   app.state.components.push(comp);
   viewer.upsert(comp);
+  if (LIBRARY[type]?.external) {
+    // Masse/Füße ändern die Hülle: alle Außenteile nachziehen
+    for (const o of app.state.components) if (o !== comp && LIBRARY[o.type]?.external && placeExternal(o, { center: false })) viewer.syncTransform(o);
+  }
   commit();
   select([comp.id]);
   return comp;
@@ -247,18 +253,43 @@ function dropToFloor(comp) {
 }
 app.dropToFloor = (comps = selectedComps()) => { comps.forEach((c) => { dropToFloor(c); viewer.syncTransform(c); }); inspector.syncTransform(); commit(); };
 
-app.dockExternal = (comp) => {
-  const spec = app.spec || buildSpec(app.state);
+/**
+ * Außenteil (Griff, Rolle) an die Gehäusehülle andocken: entlang der Lochnormalen an die Außenfläche,
+ * in der Fläche mittig (Griff) bzw. reihum in die Ecken (Rollen). Die Hülle wird mit dem Teil berechnet,
+ * weil Rollen die Füße ersetzen.
+ */
+function placeExternal(comp, { center = true } = {}) {
+  const others = app.state.components.filter((c) => c.id !== comp.id);
+  if (!others.some((c) => !LIBRARY[c.type]?.external)) return false;
+  const spec = buildSpec({ ...app.state, components: [...others, comp] });
   const r = resolveComponent(comp);
   const hole = r.built.holes[0];
-  if (!hole) { toast('Keine Befestigungslöcher zum Andocken', 'info'); return; }
+  if (!hole) return false;
   const n = r.N(hole.n);
   const a = [0, 1, 2].reduce((best, i) => (Math.abs(n.getComponent(i)) > Math.abs(n.getComponent(best)) ? i : best), 0);
   const s = Math.sign(n.getComponent(a));
   const ext = spec.derived.exterior_aabb;
-  const bound = s > 0 ? ext.min[a] : ext.max[a];
-  const half = r.obb.axes.reduce((acc, ax, k) => acc + Math.abs(ax.getComponent(a)) * r.obb.half[k], 0);
-  comp.position[a] = r2(bound - s * half);
+  const half = (i) => r.obb.axes.reduce((acc, ax, k) => acc + Math.abs(ax.getComponent(i)) * r.obb.half[k], 0);
+  comp.position[a] = r2((s > 0 ? ext.min[a] : ext.max[a]) - s * half(a));
+  if (center) {
+    const [b, c] = [0, 1, 2].filter((i) => i !== a);
+    const mid = (i) => (ext.min[i] + ext.max[i]) / 2;
+    if (comp.type === 'caster') {
+      const k = others.filter((o) => o.type === 'caster').length % 4;
+      const corner = [[-1, -1], [1, -1], [1, 1], [-1, 1]][k];
+      const inset = (i) => half(i) + 10;
+      comp.position[b] = r2(corner[0] < 0 ? ext.min[b] + inset(b) : ext.max[b] - inset(b));
+      comp.position[c] = r2(corner[1] < 0 ? ext.min[c] + inset(c) : ext.max[c] - inset(c));
+    } else {
+      comp.position[b] = r2(mid(b));
+      comp.position[c] = r2(mid(c));
+    }
+  }
+  return true;
+}
+
+app.dockExternal = (comp) => {
+  if (!placeExternal(comp, { center: false })) { toast('Keine Befestigungslöcher oder kein Gehäuse zum Andocken', 'info'); return; }
   viewer.syncTransform(comp); inspector.syncTransform(); commit();
   toast(`${comp.label} an die Außenseite angedockt`);
 };

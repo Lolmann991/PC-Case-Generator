@@ -1,9 +1,12 @@
 // Tests ohne Abhängigkeiten: alle Vorlagen bauen, gegen das JSON-Schema prüfen, Rundreise Editor ↔ Spec.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildSpec, obbOverlap, resolveComponent } from '../src/spec.js';
 import { TEMPLATES, migrateSettings, makeComp } from '../src/templates.js';
+import { defaultManufacturing } from '../src/manufacturing.js';
 import { LIBRARY } from '../src/library.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -69,6 +72,40 @@ const b = resolveComponent(makeComp('custom', 'b', { width: 100, depth: 100, hei
 const c = resolveComponent(makeComp('custom', 'c', { width: 100, depth: 100, height: 100 }, [100.2, 0, 50]));
 obbOverlap(a.obb, b.obb) > 0 ? ok('gedrehte Boxen überlappen') : fail('gedrehte Überlappung nicht erkannt');
 obbOverlap(a.obb, c.obb) === 0 ? ok('berührende Boxen gelten nicht als Kollision') : fail('Berührung als Kollision gewertet');
+
+console.log('Generator (Skill-Skript)');
+const py = spawnSync('python3', ['--version']);
+if (py.status !== 0) console.log('  – python3 nicht gefunden, übersprungen');
+else {
+  const dir = mkdtempSync(join(tmpdir(), 'pcg-'));
+  const G = join(root, '.claude/skills/pc-case-skeleton/scripts/generate_skeleton.py');
+  const m = (method) => { const x = defaultManufacturing(); x.method = method; return x; };
+  for (const [key, t] of Object.entries(TEMPLATES)) {
+    if (key === 'empty') continue;
+    const st = t.make();
+    const d = st.settings.design;
+    st.variants = [
+      { id: 'a', name: 'Blech', overrides: { style: 'panels', design: d, fixing: 'Schrauben', manufacturing: m('sheet') } },
+      { id: 'b', name: 'Mix', overrides: { style: 'hybrid', design: d, fixing: 'Magnete', manufacturing: m('mixed') } },
+      { id: 'c', name: 'Profil', overrides: { style: 'profile', profile: { size: '2020' }, design: { ...d, pattern: 'voronoi' }, fixing: 'Schrauben', manufacturing: m('print') } },
+      { id: 'd', name: 'Platten', overrides: { style: 'panels', design: { ...d, pattern: 'slots' }, fixing: 'Rändelschrauben', manufacturing: m('print') } },
+    ];
+    const spec = buildSpec(st);
+    const file = join(dir, `${key}.pccase.json`);
+    writeFileSync(file, JSON.stringify(spec));
+    const r = spawnSync('python3', [G, file, '-o', dir, '--all-variants', '--mc-samples', '300'], { encoding: 'utf8' });
+    if (r.status !== 0) { fail(`${key}: Generator-Fehler\n${r.stderr}`); continue; }
+    const rep = JSON.parse(readFileSync(join(dir, `${key}.report.json`), 'utf8'));
+    const same = rep.exterior_size_mm.every((v, i) => Math.abs(v - spec.derived.exterior_size[i]) < 0.2);
+    same ? ok(`${key}: Außenmaße wie im Editor (${rep.exterior_size_mm.map(Math.round).join('×')})`) : fail(`${key}: Generator ${rep.exterior_size_mm} ≠ Editor ${spec.derived.exterior_size}`);
+    for (const v of ['', '.blech', '.mix', '.profil', '.platten']) {
+      const rv = JSON.parse(readFileSync(join(dir, `${key}${v}.report.json`), 'utf8'));
+      const loose = rv.warnings.filter((w) => w.includes('NICHT') || w.includes('nicht automatisch'));
+      loose.length ? fail(`${key}${v}: ${loose.join(' | ')}`) : ok(`${key}${v || ' (Basis)'}: ${Object.keys(rv.parts).length} Teile, alles angebunden`);
+    }
+  }
+  rmSync(dir, { recursive: true, force: true });
+}
 
 console.log(failures ? `\n${failures} Fehler` : '\nAlle Tests bestanden');
 process.exitCode = failures ? 1 : 0;

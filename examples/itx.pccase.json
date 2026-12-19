@@ -3,7 +3,7 @@
   "format": "pc-case-spec",
   "version": 2,
   "generator": "PC-Case-Generator Editor 0.2",
-  "created": "2026-12-19T14:20:14.321Z",
+  "created": "2026-12-19T14:56:37.175Z",
   "units": "mm",
   "coordinate_system": {
     "x": "Breite: links -> rechts (von vorne gesehen)",
@@ -115,7 +115,7 @@
         {
           "part": "Seitenwand (Y×Z)",
           "size": [
-            298.2,
+            286.2,
             308.04
           ],
           "pieces": 4
@@ -132,7 +132,7 @@
           "part": "Boden/Deckel (X×Y)",
           "size": [
             197.15,
-            298.2
+            286.2
           ],
           "pieces": 4
         }
@@ -151,7 +151,7 @@
   "variants": [],
   "components": [
     {
-      "id": "motherboard-mxui7wj5i044",
+      "id": "motherboard-mxujiotzipqs",
       "type": "motherboard",
       "type_label": "Mainboard",
       "label": "Mainboard",
@@ -509,7 +509,7 @@
       }
     },
     {
-      "id": "gpu-mxui7wj5j768",
+      "id": "gpu-mxujiotzjmbb",
       "type": "gpu",
       "type_label": "Grafikkarte",
       "label": "Grafikkarte",
@@ -743,7 +743,7 @@
       }
     },
     {
-      "id": "cooler-mxui7wj5kdz3",
+      "id": "cooler-mxujiotzkvl8",
       "type": "cooler",
       "type_label": "CPU-Kühler",
       "label": "CPU-Kühler",
@@ -845,7 +845,7 @@
       ]
     },
     {
-      "id": "psu-mxui7wj5lzhe",
+      "id": "psu-mxujiotzl1zq",
       "type": "psu",
       "type_label": "Netzteil",
       "label": "Netzteil",
@@ -1128,7 +1128,7 @@
       ]
     },
     {
-      "id": "fan-mxui7wj5mjsp",
+      "id": "fan-mxujiotzm39i",
       "type": "fan",
       "type_label": "Lüfter",
       "label": "Hecklüfter",
@@ -1309,7 +1309,7 @@
       ]
     },
     {
-      "id": "fan-mxui7wj5ntre",
+      "id": "fan-mxujiotznufb",
       "type": "fan",
       "type_label": "Lüfter",
       "label": "Frontlüfter",
@@ -1506,38 +1506,50 @@
     "interior_aabb": {
       "min": [
         -158.8,
-        -200,
+        -194,
         11.66
       ],
       "max": [
         31.15,
-        91,
+        85,
         304.5
       ]
     },
+    "snapped_walls": [
+      {
+        "axis": "y",
+        "sign": -1,
+        "component": "fan-mxujiotznufb"
+      },
+      {
+        "axis": "y",
+        "sign": 1,
+        "component": "psu-mxujiotzl1zq"
+      }
+    ],
     "interior_size": [
       189.95,
-      291,
+      279,
       292.84
     ],
     "exterior_aabb": {
       "min": [
         -162.4,
-        -203.6,
+        -197.6,
         0.06
       ],
       "max": [
         34.75,
-        94.6,
+        88.6,
         308.1
       ]
     },
     "exterior_size": [
       197.15,
-      298.2,
+      286.2,
       308.04
     ],
-    "volume_l": 18.11,
+    "volume_l": 17.38,
     "total_component_mass_kg": 5.06,
     "total_heat_w": 324,
     "airflow": {
@@ -1560,8 +1572,8 @@
         {
           "kind": "atx24",
           "cable": "24-Pin ATX",
-          "from": "psu-mxui7wj5lzhe",
-          "to": "motherboard-mxui7wj5i044",
+          "from": "psu-mxujiotzl1zq",
+          "to": "motherboard-mxujiotzipqs",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 282,
@@ -1598,8 +1610,8 @@
         {
           "kind": "eps8",
           "cable": "CPU 8-Pin (EPS)",
-          "from": "psu-mxui7wj5lzhe",
-          "to": "motherboard-mxui7wj5i044",
+          "from": "psu-mxujiotzl1zq",
+          "to": "motherboard-mxujiotzipqs",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 204,
@@ -1636,8 +1648,8 @@
         {
           "kind": "pcie8",
           "cable": "PCIe 8-Pin",
-          "from": "psu-mxui7wj5lzhe",
-          "to": "gpu-mxui7wj5j768",
+          "from": "psu-mxujiotzl1zq",
+          "to": "gpu-mxujiotzjmbb",
           "from_label": "Netzteil",
           "to_label": "Grafikkarte",
           "length_mm": 445,
@@ -1674,8 +1686,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxui7wj5i044",
-          "to": "cooler-mxui7wj5kdz3",
+          "from": "motherboard-mxujiotzipqs",
+          "to": "cooler-mxujiotzkvl8",
           "from_label": "Mainboard",
           "to_label": "CPU-Kühler",
           "length_mm": 104,
@@ -1712,8 +1724,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxui7wj5i044",
-          "to": "fan-mxui7wj5mjsp",
+          "from": "motherboard-mxujiotzipqs",
+          "to": "fan-mxujiotzm39i",
           "from_label": "Mainboard",
           "to_label": "Hecklüfter",
           "length_mm": 227,
@@ -1750,8 +1762,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxui7wj5i044",
-          "to": "fan-mxui7wj5ntre",
+          "from": "motherboard-mxujiotzipqs",
+          "to": "fan-mxujiotznufb",
           "from_label": "Mainboard",
           "to_label": "Frontlüfter",
           "length_mm": 256,
@@ -1802,25 +1814,25 @@
     },
     "stability": {
       "center_of_mass": [
-        -45.59,
-        -14.49,
-        169.35
+        -45.43,
+        -14.13,
+        169.49
       ],
-      "total_mass_kg": 7.11,
-      "shell_mass_kg": 2.05,
+      "total_mass_kg": 7.05,
+      "shell_mass_kg": 1.99,
       "tip_angle_deg": 19.6,
       "weakest_direction": "rechts",
       "ok": true,
       "note": "Kippwinkel bis der Schwerpunkt über die Fußkante wandert. Richtwert ≥ 10° (IEC 62368-1 Kipptest)."
     },
     "material_estimate": {
-      "grams": 2054,
-      "cost_eur": 41.07,
-      "filament_m": 672
+      "grams": 1990,
+      "cost_eur": 39.8,
+      "filament_m": 651
     },
     "tray_and_cable_space": [
       {
-        "owner": "motherboard-mxui7wj5i044",
+        "owner": "motherboard-mxujiotzipqs",
         "center": [
           12.98,
           0,
@@ -1926,7 +1938,7 @@
     },
     "components": [
       {
-        "id": "motherboard-mxui7wj5i044",
+        "id": "motherboard-mxujiotzipqs",
         "type": "motherboard",
         "label": "Mainboard",
         "params": {
@@ -1947,7 +1959,7 @@
         ]
       },
       {
-        "id": "gpu-mxui7wj5j768",
+        "id": "gpu-mxujiotzjmbb",
         "type": "gpu",
         "label": "Grafikkarte",
         "params": {
@@ -1971,7 +1983,7 @@
         ]
       },
       {
-        "id": "cooler-mxui7wj5kdz3",
+        "id": "cooler-mxujiotzkvl8",
         "type": "cooler",
         "label": "CPU-Kühler",
         "params": {
@@ -1994,7 +2006,7 @@
         ]
       },
       {
-        "id": "psu-mxui7wj5lzhe",
+        "id": "psu-mxujiotzl1zq",
         "type": "psu",
         "label": "Netzteil",
         "params": {
@@ -2016,7 +2028,7 @@
         ]
       },
       {
-        "id": "fan-mxui7wj5mjsp",
+        "id": "fan-mxujiotzm39i",
         "type": "fan",
         "label": "Hecklüfter",
         "params": {
@@ -2040,7 +2052,7 @@
         ]
       },
       {
-        "id": "fan-mxui7wj5ntre",
+        "id": "fan-mxujiotznufb",
         "type": "fan",
         "label": "Frontlüfter",
         "params": {

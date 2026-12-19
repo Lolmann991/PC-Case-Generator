@@ -57,3 +57,33 @@ Faustwerte für den Entwurf. Kritische Maße (Lochbilder, I/O) vor der Fertigung
 - Front/Boden: Zuluft, Heck/Deckel: Abluft. Leichter Überdruck (mehr Zuluft) gegen Staub.
 - Kein Kurzschluss: Zuluft und Abluft nicht direkt nebeneinander.
 - Offene Fläche vor Lüftern ≥ 50 % (Lochraster/Mesh).
+
+## Alu-Nutprofil (Bauweise `profile`)
+- Profile 2020 (Nut 6, M5), 1515 (Nut 3, M3), 3030 (Nut 8, M6). Kantenprofile zwischen gedruckten Eckwürfeln,
+  Profilkern mit Gewinde (M5 bei 2020), Querprofile über Winkelverbinder oder Nutensteine.
+- Platten außen auf dem Rahmen, Befestigung über Hammermuttern in der Nut; Lochabstand ≤ 120 mm.
+- Bauteile, die bündig sitzen, direkt mit Hammermutter ins Querprofil schrauben; sonst gedruckte Halter mit Domfuß.
+- Sägeschnitt rechtwinklig, Längen-Toleranz ±0,2 mm; Kosten aus `case.profile.price_per_m`.
+
+## Druckbett-Aufteilung
+- Nutzbare Segmentgröße = Bett − 12 mm (Schwalbenschwanz 8 mm + Reserve).
+- Schwalbenschwanz: Hals 10 mm, Kopf 16 mm, Tiefe 8 mm, Spiel 0,15 mm (PETG), 0,1 mm (PLA), 0,2 mm (ASA/ABS).
+  Abstand ca. 55 mm, 15–30 mm von Ecken weg. Fugen zusätzlich verkleben (PETG: Sekundenkleber-Gel oder 2K-Epoxid).
+- Rahmen/3D-Teile: gerade Stöße mit Verbinderlasche ≥ 20 mm je Seite + 2× M3, oder Steckzapfen Ø 5 mm.
+- Segment möglichst flach auf die Außenseite legen (schöne Fläche unten), Fase gegen Elefantenfuß.
+
+## Design (nur 3D-Druck)
+- Radius senkrechter Außenkanten 3–10 mm, Fase 0,6–1,5 mm an Ober-/Unterkanten.
+- Lüftungsmuster: Hex (Ø 5, Raster 6,5, ~44 % offen), Rund (~42 %), Schlitze (~45 %, gut für leise), Voronoi
+  (~55 %, Steg 1,6 mm ≥ 4 Linienbreiten), offen (Lüftergitter nachrüsten).
+- Blech bleibt funktional: runde Lochraster, keine Radien außer Biegeradien.
+
+## Befestigungsarten
+- Gummi-entkoppelt: Loch Ø 7 für Tülle/Gummistift; HDD-Grommets mit Schulterschraube 6-32.
+- Schiene: zwei Leisten 6 × 10 mm, Spiel 0,5 mm, Endanschlag + eine Sicherungsschraube.
+- Klett: zwei Schlitze 27 × 3,5 mm für 25-mm-Band, unter leichten Teilen (SSD, LED-Controller, Hub).
+- Klemme: Federbügel mit 1–2 mm Vorspannung, nur für Teile < 300 g.
+
+## Außenteile
+- Tragegriff: mindestens 2× M5 mit Gegenplatte innen ≥ 3 mm (Druck) bzw. Doppellage (Blech); Last = Gesamtmasse × 2.
+- Rollen: 4× M5 je Rolle in Boden mit Querstrebe, Füße entfallen; bei Druck Boden ≥ 5 mm oder Stahl-Gegenplatte.

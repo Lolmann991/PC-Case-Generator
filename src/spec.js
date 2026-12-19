@@ -81,7 +81,8 @@ const KEEP_IGNORE = { mainboard_components: ['cooler', 'gpu'] };
 /** Wandaufbau (Abstand Innenraum → Außenkante) je Bauweise. */
 export function wallOffset(settings, mfg) {
   if (settings.style === 'panels') return mfg.method === 'print' ? mfg.panel_thickness : mfg.chassis_thickness;
-  if (settings.style === 'profile') return (PROFILES[settings.profile?.size] || PROFILES['2020']).size;
+  // Alu-Profil: Platten sitzen außen auf dem Profilrahmen
+  if (settings.style === 'profile') return (PROFILES[settings.profile?.size] || PROFILES['2020']).size + mfg.panel_thickness;
   return mfg.frame_profile.size;
 }
 
@@ -133,26 +134,46 @@ function computeCore(settings, resolved) {
     ...internal.map((r) => obbAabb(r.obb)),
     ...internal.flatMap((r) => r.keepouts.filter((k) => k.role !== 'mainboard_components').map((k) => obbAabb(k.obb))),
     ...derivedKeepouts.map((k) => obbAabb(k.obb)),
+    // Schraublöcher außerhalb der Box (z. B. Slotblech-Schrauben) brauchen ebenfalls Struktur
+    ...internal.flatMap((r) => (r.built.holes || []).map((h) => { const p = r.P(h.p).toArray(); return { min: p, max: p }; })),
   ];
   const compBox = unionAabb(boxes);
   const c = settings.clearance;
   const interior = { min: compBox.min.map((v) => v - c), max: compBox.max.map((v) => v + c) };
+  // Wie der Generator: Wände an direkt angeschraubte Komponenten heranziehen (bündige Montage)
+  const snapped = [];
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
+    const bound = s > 0 ? compBox.max[a] : compBox.min[a];
+    const hit = solid.find((r) => r.comp.type !== 'motherboard' && (r.built.holes || []).some((h) => {
+      const n = r.N(h.n).toArray();
+      return Math.abs(n[a]) >= 0.95 && Math.sign(n[a]) === s && Math.abs(r.P(h.p).toArray()[a] - bound) <= 1;
+    }));
+    if (hit) {
+      if (s > 0) interior.max[a] = bound; else interior.min[a] = bound;
+      snapped.push({ axis: 'xyz'[a], sign: s, component: hit.comp.id });
+    }
+  }
   const innerSize = [0, 1, 2].map((i) => interior.max[i] - interior.min[i]);
   const totalMass = resolved.reduce((s, r) => s + (r.built.mass || 0), 0);
   const hot = resolved.some((r) => ['gpu', 'psu'].includes(r.comp.type));
 
   let mfg = computeManufacturing(settings.manufacturing, innerSize, totalMass, { hotComponents: hot });
-  const wall = wallOffset(settings, mfg);
-  const feet = settings.feetHeight || 0;
-  const extSize = innerSize.map((s) => s + 2 * wall);
+  // Rollen ersetzen die Füße
+  const feet = resolved.some((r) => r.def.external && r.comp.type === 'caster') ? 0 : (settings.feetHeight || 0);
+  let wall = wallOffset(settings, mfg);
+  let extSize = innerSize.map((s) => s + 2 * wall);
   extSize[2] += feet;
   mfg = computeManufacturing(settings.manufacturing, extSize, totalMass, { hotComponents: hot });
+  // Wandstärke hängt von den Außenmaßen ab: mit dem endgültigen Ergebnis nachziehen
+  wall = wallOffset(settings, mfg);
+  extSize = innerSize.map((s) => s + 2 * wall);
+  extSize[2] += feet;
   const exterior = {
     min: [interior.min[0] - wall, interior.min[1] - wall, interior.min[2] - wall - feet],
     max: interior.max.map((v) => v + wall),
   };
   const material = estimateMaterial(mfg.method === 'mixed' ? mfg : mfg, extSize, settings.style);
-  return { collisions, derivedKeepouts, compBox, interior, innerSize, exterior, extSize, mfg, totalMass, wall, material };
+  return { collisions, derivedKeepouts, compBox, interior, innerSize, exterior, extSize, mfg, totalMass, wall, material, snapped };
 }
 
 export function buildSpec(state) {
@@ -179,6 +200,7 @@ export function buildSpec(state) {
   const derived = {
     components_aabb: roundBox(compBox),
     interior_aabb: roundBox(interior),
+    snapped_walls: core.snapped,
     interior_size: innerSize.map(r2),
     exterior_aabb: roundBox(exterior),
     exterior_size: extSize.map(r2),

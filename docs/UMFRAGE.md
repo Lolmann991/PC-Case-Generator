@@ -1,8 +1,12 @@
 # Umfrage: Wie soll der PC-Case-Generator aussehen?
 
 Kreuze an (`[x]`), streiche oder ergänze. Bei jeder Frage steht **meine Empfehlung** und der Stand:
-✅ = in v0.1 umgesetzt · 🟡 = teilweise · 💡 = Vorschlag, noch nicht gebaut.
+✅ = umgesetzt (v0.1 oder v0.2) · 🟡 = teilweise · 💡 = Vorschlag, noch nicht gebaut.
 Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nächste Version danach.
+
+> **Stand v0.2 (Dezember 2026):** Alle angekreuzten Punkte sind umgesetzt, im Editor (statische Seite für
+> GitHub Pages) und im Skill-Generator v2 (Varianten, Alu-Profil, Mischbau, Design, Druckbett-Segmente mit
+> Schwalbenschwanz, Filament, DXF-Abwicklung mit Biegetabelle). Antworten auf die offenen Fragen siehe Abschnitt 11.
 
 ---
 
@@ -43,13 +47,13 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 - [x] 90°-Drehknöpfe pro Achse, „Auf Boden setzen" ✅
 - [ ] Andocken: Fläche an Fläche schnappen (z. B. Lüfter an Radiator, GPU in Slot) 💡 **(Empfehlung, großer Komfortgewinn)**
 - [ ] Ausrichten/Verteilen mehrerer Teile 💡
-- [x] Mehrfachauswahl (Shift-Klick) und Gruppen 💡
+- [x] Mehrfachauswahl (Shift-Klick) und Gruppen ✅
 
 **2.2 Ansicht**
 - [x] Ansichten Iso / Vorne / Seite / Oben / Alles ✅
 - [x] Ein-/Ausblenden: Löcher, Freiräume, Hülle, Luftstrom ✅
-- [x] Maßketten/Abstände zwischen Teilen anzeigen 💡 **(Empfehlung)**
-- [x] Schnittansicht (Clipping-Ebene) 💡
+- [x] Maßketten/Abstände zwischen Teilen anzeigen ✅ **(Empfehlung)**
+- [x] Schnittansicht (Clipping-Ebene) ✅
 - [ ] Orthografische Kamera 💡
 
 **2.3 Komfort**
@@ -64,15 +68,15 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 **3.1 Welche Komponenten?** (✅ = vorhanden)
 - [x] Mainboard: ATX, Micro-ATX, Mini-ITX, Mini-DTX, E-ATX ✅ · [ ] SSI-EEB, Thin-ITX, Flex-ATX 💡
 - [x] Grafikkarte, frei bemaßbar + Vorlagen (RTX 4090/4070, RX 7900 XTX, Low-Profile …) ✅
-- [x] Netzteil: ATX, SFX, SFX-L, TFX ✅ · [x] Flex-ATX, Server-PSU 💡
+- [x] Netzteil: ATX, SFX, SFX-L, TFX ✅ · [x] Flex-ATX, Server-PSU ✅
 - [x] CPU-Kühler (Tower, Top-Flow, Low-Profile, AIO-Pumpe) ✅
 - [x] Lüfter 40–200 mm ✅ · [x] Radiatoren 120/140 × 1–4 ✅
-- [x] HDD 3,5", SSD 2,5" ✅ · [x] 5,25"-Schacht, Hot-Swap-Käfig 💡
+- [x] HDD 3,5", SSD 2,5" ✅ · [x] 5,25"-Schacht, Hot-Swap-Käfig ✅
 - [x] Front-I/O ✅ · [x] Eigene Box (mit Ausschnitt + Befestigung) ✅ · [x] Freiraum/Keepout ✅
-- [x] PCIe-Riser + vertikale GPU-Halterung 💡 **(Empfehlung, wichtig für SFF/Sandwich)**
+- [x] PCIe-Riser + vertikale GPU-Halterung ✅ **(Empfehlung, wichtig für SFF/Sandwich)**
 - [ ] Ausgleichsbehälter/Pumpe (Custom-Wakü), Schlauchführung 💡
-- [x] Display/Touchscreen, LED-Streifen, Lüftersteuerung 💡
-- [x] Griffe, Rollen, Tragegriff 💡
+- [x] Display/Touchscreen, LED-Streifen, Lüftersteuerung ✅
+- [x] Griffe, Rollen, Tragegriff ✅
 
 **3.2 Woher kommen die Maße?**
 - [x] Formfaktor wählen, Standardmaße + Standard-Lochbild ✅
@@ -88,8 +92,8 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 - [x] Alle Maße als Parameter ✅ · [x] Masse (kg) und TDP (W) ✅
 - [x] Schraublöcher pro Komponente überschreiben (JSON-Editor im Panel) ✅
 - [ ] Löcher grafisch setzen (auf Fläche klicken) 💡 **(Empfehlung)**
-- [x] Eigene Komponenten als Vorlage speichern („Meine Teile") 💡
-- [x] Anschlüsse markieren (24-Pin, PCIe-Strom, SATA), damit die KI Kabelwege plant 💡
+- [x] Eigene Komponenten als Vorlage speichern („Meine Teile") ✅
+- [x] Anschlüsse markieren (24-Pin, PCIe-Strom, SATA), damit die KI Kabelwege plant ✅
 
 ---
 
@@ -100,8 +104,8 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 - [x] Netzteil-Rückseite, Lüfter-/Radiatorraster, HDD/SSD unten ✅
 - [x] Richtung jedes Lochs (zur tragenden Struktur) + Gewindeangabe ✅
 - [x] Unterscheidung: Gewinde in Komponente vs. in Struktur ✅
-- [x] HDD/SSD seitliche Löcher wählbar 💡
-- [x] Alternative Befestigungen: Klemmen, Schienen, Klett, Gummi-Entkopplung 💡
+- [x] HDD/SSD seitliche Löcher wählbar ✅
+- [x] Alternative Befestigungen: Klemmen, Schienen, Klett, Gummi-Entkopplung ✅
 
 ---
 
@@ -110,10 +114,10 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 - [x] Bauweise: Rahmen+Platten (hybrid) / offenes Gerüst / tragende Platten ✅
 - [x] Abstand zu Wänden, Kabelraum hinter dem Tray, Füße ✅
 - [x] Seitenfenster (links/rechts), Staubfilter, Belüftungswunsch, Freitext an die KI ✅
-- [x] Zielmaße / Maximalvolumen vorgeben (z. B. „max. 20 l") 💡 **(Empfehlung)**
-- [x] Ausrichtung: Tower / Desktop liegend / Sandwich / Test-Bench 💡
-- [x] Design-Stil: Ecken-Radius, Fasen, Muster (Hex, Schlitze, Voronoi) 💡
-- [x] Werkzeuglos (Rastnasen, Magnete) vs. verschraubt 💡
+- [x] Zielmaße / Maximalvolumen vorgeben (z. B. „max. 20 l") ✅ **(Empfehlung)**
+- [x] Ausrichtung: Tower / Desktop liegend / Sandwich / Test-Bench ✅
+- [x] Design-Stil: Ecken-Radius, Fasen, Muster (Hex, Schlitze, Voronoi) ✅
+- [x] Werkzeuglos (Rastnasen, Magnete) vs. verschraubt ✅
 
 ---
 
@@ -124,20 +128,20 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 - [x] Düse 0,4/0,6/0,8 → Wandstärke als Vielfaches der Linienbreite ✅
 - [x] Druckbettgröße → Warnung + Hinweis zum Teilen ✅
 - [x] Gewindeart: Einpressmutter / selbstschneidend / eingelegte Mutter ✅
-- [x] Automatisches Teilen in druckbare Segmente mit Schwalbenschwanz 💡 **(Empfehlung, hohe Priorität)**
-- [x] Filamentschätzung 💡
+- [x] Automatisches Teilen in druckbare Segmente mit Schwalbenschwanz ✅ **(Empfehlung, hohe Priorität)**
+- [x] Filamentschätzung ✅
 
 **7.2 Blech** ✅
 - [x] Stahl (DC01/SECC), Aluminium 5052, Edelstahl ✅
 - [x] Dicke aus Größe + Last, Normdicken ✅
 - [x] Biegeradius, K-Faktor, Mindestschenkel, Lochabstand zur Biegung ✅
 - [x] Gewichtsschätzung ✅
-- [x] DXF-Abwicklungen + Biegetabelle für den Laserdienst 💡 **(Empfehlung, wenn Blech wichtig ist)**
-- [x] Kostenabschätzung (Fläche, Biegungen) 💡
+- [x] DXF-Abwicklungen + Biegetabelle für den Laserdienst ✅ **(Empfehlung, wenn Blech wichtig ist)**
+- [x] Kostenabschätzung (Fläche, Biegungen) ✅
 
 **7.3 Mischbauweise**
-- [x] Blech-Chassis + gedruckte Front/Blenden 💡
-- [x] Alu-Profil-Rahmen (2020/1515 Nutprofil) + Platten 💡 **(Vorschlag, sehr stabil, einfach zu bauen)**
+- [x] Blech-Chassis + gedruckte Front/Blenden ✅
+- [x] Alu-Profil-Rahmen (2020/1515 Nutprofil) + Platten ✅ **(Vorschlag, sehr stabil, einfach zu bauen)**
 
 ---
 
@@ -147,10 +151,10 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 - [x] Harte/weiche Freiräume (Kabelraum, GPU-Stecker, Luftansaugung) ✅
 - [x] Luftstrom-Bilanz (Zu-/Abluft) ✅
 - [x] Gesamtmasse, Wärmeleistung, Außenmaße, Volumen ✅
-- [x] Kompatibilitätsregeln (Kühlerhöhe vs. Gehäusebreite, GPU-Länge vs. Radiator vorne) 💡
-- [x] Kabelwege + Kabellängen prüfen 💡
-- [x] Einfache Temperatur-/Strömungsabschätzung 💡
-- [x] Schwerpunkt / Kippsicherheit 💡
+- [x] Kompatibilitätsregeln (Kühlerhöhe vs. Gehäusebreite, GPU-Länge vs. Radiator vorne) ✅
+- [x] Kabelwege + Kabellängen prüfen ✅
+- [x] Einfache Temperatur-/Strömungsabschätzung ✅
+- [x] Schwerpunkt / Kippsicherheit ✅
 
 ---
 
@@ -159,8 +163,8 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 - [x] Ein Format für Speichern **und** KI ✅ (`pc-case-spec v1`, lädt sich wieder in den Editor)
 - [x] Weltkoordinaten von Löchern, Öffnungen, Freiräumen (die KI muss nichts umrechnen) ✅
 - [x] Berechnete Fertigungswerte und Kollisionen in der Datei ✅
-- [x] JSON-Schema-Datei zur Validierung 💡
-- [x] Mehrere Varianten in einer Datei (z. B. 3D-Druck vs. Blech) 💡
+- [x] JSON-Schema-Datei zur Validierung ✅
+- [x] Mehrere Varianten in einer Datei (z. B. 3D-Druck vs. Blech) ✅
 
 ---
 
@@ -172,9 +176,9 @@ Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nä
 - [x] Mainboard-Tray mit Standoffs, Kabeldurchführungen, CPU-Ausschnitt ✅
 - [x] Wandausschnitte: I/O, Slots, Lüfter (Lochraster), Netzteil, Front-I/O, Fenster ✅
 - [x] Stückliste (Schrauben, Einpressmuttern, Füße) ✅
-- [x] KI optimiert auf ein Ziel: kleinstes Volumen / wenig Material / leise / einfach zu drucken 💡
-- [x] Mehrere Design-Varianten vorschlagen lassen 💡
-- [x] Rückweg: KI-Gerüst im Editor als Vorschau anzeigen (STL-Import) 💡 **(Empfehlung)**
+- [x] KI optimiert auf ein Ziel: kleinstes Volumen / wenig Material / leise / einfach zu drucken ✅
+- [x] Mehrere Design-Varianten vorschlagen lassen ✅
+- [x] Rückweg: KI-Gerüst im Editor als Vorschau anzeigen (STL-Import) ✅ **(Empfehlung)**
 
 ---
 

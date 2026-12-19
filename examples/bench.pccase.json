@@ -3,7 +3,7 @@
   "format": "pc-case-spec",
   "version": 2,
   "generator": "PC-Case-Generator Editor 0.2",
-  "created": "2026-12-19T14:20:14.357Z",
+  "created": "2026-12-19T14:56:37.184Z",
   "units": "mm",
   "coordinate_system": {
     "x": "Breite: links -> rechts (von vorne gesehen)",
@@ -115,16 +115,16 @@
         {
           "part": "Seitenwand (Y×Z)",
           "size": [
-            372,
-            271.6
+            357,
+            256.6
           ],
-          "pieces": 6
+          "pieces": 4
         },
         {
           "part": "Front/Rückwand (X×Z)",
           "size": [
             525,
-            271.6
+            256.6
           ],
           "pieces": 6
         },
@@ -132,9 +132,9 @@
           "part": "Boden/Deckel (X×Y)",
           "size": [
             525,
-            372
+            357
           ],
-          "pieces": 9
+          "pieces": 6
         }
       ],
       "general_rules": [
@@ -151,7 +151,7 @@
   "variants": [],
   "components": [
     {
-      "id": "motherboard-mxui7wk413evl",
+      "id": "motherboard-mxujiou813rb2",
       "type": "motherboard",
       "type_label": "Mainboard",
       "label": "Mainboard",
@@ -595,7 +595,7 @@
       }
     },
     {
-      "id": "gpu-mxui7wk414kw7",
+      "id": "gpu-mxujiou8143b2",
       "type": "gpu",
       "type_label": "Grafikkarte",
       "label": "Grafikkarte",
@@ -854,7 +854,7 @@
       }
     },
     {
-      "id": "cooler-mxui7wk415sp3",
+      "id": "cooler-mxujiou815sr2",
       "type": "cooler",
       "type_label": "CPU-Kühler",
       "label": "CPU-Kühler",
@@ -956,7 +956,7 @@
       ]
     },
     {
-      "id": "psu-mxui7wk416pho",
+      "id": "psu-mxujiou816cts",
       "type": "psu",
       "type_label": "Netzteil",
       "label": "Netzteil",
@@ -1239,7 +1239,7 @@
       ]
     },
     {
-      "id": "drive25-mxui7wk417fcw",
+      "id": "drive25-mxujiou817zli",
       "type": "drive25",
       "type_label": "SSD 2,5\"",
       "label": "SSD",
@@ -1456,37 +1456,49 @@
       "min": [
         -167.5,
         -205,
-        -15
+        0
       ],
       "max": [
         327.5,
-        137,
+        122,
         206.6
       ]
     },
+    "snapped_walls": [
+      {
+        "axis": "y",
+        "sign": 1,
+        "component": "psu-mxujiou816cts"
+      },
+      {
+        "axis": "z",
+        "sign": -1,
+        "component": "drive25-mxujiou817zli"
+      }
+    ],
     "interior_size": [
       495,
-      342,
-      221.6
+      327,
+      206.6
     ],
     "exterior_aabb": {
       "min": [
         -182.5,
         -220,
-        -50
+        -35
       ],
       "max": [
         342.5,
-        152,
+        137,
         221.6
       ]
     },
     "exterior_size": [
       525,
-      372,
-      271.6
+      357,
+      256.6
     ],
-    "volume_l": 53.04,
+    "volume_l": 48.09,
     "total_component_mass_kg": 5.38,
     "total_heat_w": 423,
     "airflow": {
@@ -1509,8 +1521,8 @@
         {
           "kind": "atx24",
           "cable": "24-Pin ATX",
-          "from": "psu-mxui7wk416pho",
-          "to": "motherboard-mxui7wk413evl",
+          "from": "psu-mxujiou816cts",
+          "to": "motherboard-mxujiou813rb2",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 317,
@@ -1547,8 +1559,8 @@
         {
           "kind": "eps8",
           "cable": "CPU 8-Pin (EPS)",
-          "from": "psu-mxui7wk416pho",
-          "to": "motherboard-mxui7wk413evl",
+          "from": "psu-mxujiou816cts",
+          "to": "motherboard-mxujiou813rb2",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 226,
@@ -1585,8 +1597,8 @@
         {
           "kind": "pcie8",
           "cable": "PCIe 8-Pin",
-          "from": "psu-mxui7wk416pho",
-          "to": "gpu-mxui7wk414kw7",
+          "from": "psu-mxujiou816cts",
+          "to": "gpu-mxujiou8143b2",
           "from_label": "Netzteil",
           "to_label": "Grafikkarte",
           "length_mm": 505,
@@ -1623,8 +1635,8 @@
         {
           "kind": "pcie8",
           "cable": "PCIe 8-Pin",
-          "from": "psu-mxui7wk416pho",
-          "to": "gpu-mxui7wk414kw7",
+          "from": "psu-mxujiou816cts",
+          "to": "gpu-mxujiou8143b2",
           "from_label": "Netzteil",
           "to_label": "Grafikkarte",
           "length_mm": 509,
@@ -1661,8 +1673,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxui7wk413evl",
-          "to": "cooler-mxui7wk415sp3",
+          "from": "motherboard-mxujiou813rb2",
+          "to": "cooler-mxujiou815sr2",
           "from_label": "Mainboard",
           "to_label": "CPU-Kühler",
           "length_mm": 152,
@@ -1699,8 +1711,8 @@
         {
           "kind": "sata_power",
           "cable": "SATA-Strom",
-          "from": "psu-mxui7wk416pho",
-          "to": "drive25-mxui7wk417fcw",
+          "from": "psu-mxujiou816cts",
+          "to": "drive25-mxujiou817zli",
           "from_label": "Netzteil",
           "to_label": "SSD",
           "length_mm": 102,
@@ -1737,8 +1749,8 @@
         {
           "kind": "sata_data",
           "cable": "SATA-Daten",
-          "from": "motherboard-mxui7wk413evl",
-          "to": "drive25-mxui7wk417fcw",
+          "from": "motherboard-mxujiou813rb2",
+          "to": "drive25-mxujiou817zli",
           "from_label": "Mainboard",
           "to_label": "SSD",
           "length_mm": 419,
@@ -1789,25 +1801,25 @@
     },
     "stability": {
       "center_of_mass": [
-        93.52,
-        2.99,
-        70.29
+        93.65,
+        2.11,
+        71.38
       ],
-      "total_mass_kg": 6.51,
-      "shell_mass_kg": 1.13,
-      "tip_angle_deg": 47,
+      "total_mass_kg": 6.45,
+      "shell_mass_kg": 1.07,
+      "tip_angle_deg": 47.2,
       "weakest_direction": "hinten",
       "ok": true,
       "note": "Kippwinkel bis der Schwerpunkt über die Fußkante wandert. Richtwert ≥ 10° (IEC 62368-1 Kipptest)."
     },
     "material_estimate": {
-      "grams": 1127,
-      "cost_eur": 22.54,
-      "filament_m": 369
+      "grams": 1065,
+      "cost_eur": 21.3,
+      "filament_m": 349
     },
     "tray_and_cable_space": [
       {
-        "owner": "motherboard-mxui7wk413evl",
+        "owner": "motherboard-mxujiou813rb2",
         "center": [
           0,
           0,
@@ -1914,7 +1926,7 @@
     },
     "components": [
       {
-        "id": "motherboard-mxui7wk413evl",
+        "id": "motherboard-mxujiou813rb2",
         "type": "motherboard",
         "label": "Mainboard",
         "params": {
@@ -1935,7 +1947,7 @@
         ]
       },
       {
-        "id": "gpu-mxui7wk414kw7",
+        "id": "gpu-mxujiou8143b2",
         "type": "gpu",
         "label": "Grafikkarte",
         "params": {
@@ -1959,7 +1971,7 @@
         ]
       },
       {
-        "id": "cooler-mxui7wk415sp3",
+        "id": "cooler-mxujiou815sr2",
         "type": "cooler",
         "label": "CPU-Kühler",
         "params": {
@@ -1982,7 +1994,7 @@
         ]
       },
       {
-        "id": "psu-mxui7wk416pho",
+        "id": "psu-mxujiou816cts",
         "type": "psu",
         "label": "Netzteil",
         "params": {
@@ -2004,7 +2016,7 @@
         ]
       },
       {
-        "id": "drive25-mxui7wk417fcw",
+        "id": "drive25-mxujiou817zli",
         "type": "drive25",
         "label": "SSD",
         "params": {
