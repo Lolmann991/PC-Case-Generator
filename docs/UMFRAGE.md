@@ -1,12 +1,12 @@
 # Umfrage: Wie soll der PC-Case-Generator aussehen?
 
 Kreuze an (`[x]`), streiche oder ergänze. Bei jeder Frage steht **meine Empfehlung** und der Stand:
-✅ = umgesetzt (v0.1 oder v0.2) · 🟡 = teilweise · 💡 = Vorschlag, noch nicht gebaut.
+✅ = umgesetzt (bis v1.0) · 🟡 = teilweise · 💡 = Vorschlag, noch nicht gebaut.
 Die ausgefüllte Datei kannst du mir einfach zurückgeben, dann baue ich die nächste Version danach.
 
-> **Stand v0.2 (Dezember 2026):** Alle angekreuzten Punkte sind umgesetzt, im Editor (statische Seite für
+> **Stand v1.0 (Dezember 2026):** Alle angekreuzten Punkte sind umgesetzt, im Editor (statische Seite für
 > GitHub Pages) und im Skill-Generator v2 (Varianten, Alu-Profil, Mischbau, Design, Druckbett-Segmente mit
-> Schwalbenschwanz, Filament, DXF-Abwicklung mit Biegetabelle). Antworten auf die offenen Fragen siehe Abschnitt 11.
+> Schwalbenschwanz, Filament, DXF-Abwicklung mit Biegetabelle), dazu GPU-Steckplätze (PCIe-Slot oder Riser). Antworten auf die offenen Fragen siehe Abschnitt 11.
 
 ---
 

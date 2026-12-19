@@ -2,8 +2,8 @@
   "$schema": "schema/pc-case-spec.schema.json",
   "format": "pc-case-spec",
   "version": 2,
-  "generator": "PC-Case-Generator Editor 0.2",
-  "created": "2026-12-19T15:29:37.104Z",
+  "generator": "PC-Case-Generator Editor 1.0",
+  "created": "2026-12-19T16:13:51.479Z",
   "units": "mm",
   "coordinate_system": {
     "x": "Breite: links -> rechts (von vorne gesehen)",
@@ -151,7 +151,7 @@
   "variants": [],
   "components": [
     {
-      "id": "motherboard-mxukp4jzor6g",
+      "id": "motherboard-mxuma0omo12t",
       "type": "motherboard",
       "type_label": "Mainboard",
       "label": "Mainboard",
@@ -509,7 +509,7 @@
       }
     },
     {
-      "id": "gpu-mxukp4jzp6e6",
+      "id": "gpu-mxuma0ompneo",
       "type": "gpu",
       "type_label": "Grafikkarte",
       "label": "Grafikkarte",
@@ -523,7 +523,7 @@
         "mount": "Schrauben"
       },
       "attached_to": {
-        "id": "gpumount-mxukp4jzqh3q",
+        "id": "gpumount-mxuma0omqq7u",
         "type": "gpumount",
         "slot": 1
       },
@@ -748,7 +748,7 @@
       }
     },
     {
-      "id": "gpumount-mxukp4jzqh3q",
+      "id": "gpumount-mxuma0omqq7u",
       "type": "gpumount",
       "type_label": "Vertikale GPU-Halterung",
       "label": "GPU-Halterung",
@@ -967,7 +967,7 @@
       }
     },
     {
-      "id": "cooler-mxukp4jzrwo3",
+      "id": "cooler-mxuma0omrf5b",
       "type": "cooler",
       "type_label": "CPU-Kühler",
       "label": "CPU-Kühler",
@@ -1069,7 +1069,7 @@
       ]
     },
     {
-      "id": "psu-mxukp4jzs02e",
+      "id": "psu-mxuma0oms0xf",
       "type": "psu",
       "type_label": "Netzteil",
       "label": "Netzteil",
@@ -1352,7 +1352,7 @@
       ]
     },
     {
-      "id": "fan-mxukp4jztak2",
+      "id": "fan-mxuma0omtx2w",
       "type": "fan",
       "type_label": "Lüfter",
       "label": "Abluft oben",
@@ -1533,7 +1533,7 @@
       ]
     },
     {
-      "id": "frontio-mxukp4jzuh7o",
+      "id": "frontio-mxuma0omug2s",
       "type": "frontio",
       "type_label": "Front-I/O",
       "label": "Front-I/O",
@@ -1778,17 +1778,17 @@
       {
         "axis": "y",
         "sign": -1,
-        "component": "frontio-mxukp4jzuh7o"
+        "component": "frontio-mxuma0omug2s"
       },
       {
         "axis": "y",
         "sign": 1,
-        "component": "gpumount-mxukp4jzqh3q"
+        "component": "gpumount-mxuma0omqq7u"
       },
       {
         "axis": "z",
         "sign": 1,
-        "component": "fan-mxukp4jztak2"
+        "component": "fan-mxuma0omtx2w"
       }
     ],
     "interior_size": [
@@ -1836,8 +1836,8 @@
         {
           "kind": "atx24",
           "cable": "24-Pin ATX",
-          "from": "psu-mxukp4jzs02e",
-          "to": "motherboard-mxukp4jzor6g",
+          "from": "psu-mxuma0oms0xf",
+          "to": "motherboard-mxuma0omo12t",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 243,
@@ -1874,8 +1874,8 @@
         {
           "kind": "eps8",
           "cable": "CPU 8-Pin (EPS)",
-          "from": "psu-mxukp4jzs02e",
-          "to": "motherboard-mxukp4jzor6g",
+          "from": "psu-mxuma0oms0xf",
+          "to": "motherboard-mxuma0omo12t",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 452,
@@ -1912,8 +1912,8 @@
         {
           "kind": "pcie8",
           "cable": "PCIe 8-Pin",
-          "from": "psu-mxukp4jzs02e",
-          "to": "gpu-mxukp4jzp6e6",
+          "from": "psu-mxuma0oms0xf",
+          "to": "gpu-mxuma0ompneo",
           "from_label": "Netzteil",
           "to_label": "Grafikkarte",
           "length_mm": 222,
@@ -1950,8 +1950,8 @@
         {
           "kind": "riser",
           "cable": "PCIe-Riser",
-          "from": "motherboard-mxukp4jzor6g",
-          "to": "gpumount-mxukp4jzqh3q",
+          "from": "motherboard-mxuma0omo12t",
+          "to": "gpumount-mxuma0omqq7u",
           "from_label": "Mainboard",
           "to_label": "GPU-Halterung",
           "length_mm": 278,
@@ -1983,8 +1983,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxukp4jzor6g",
-          "to": "cooler-mxukp4jzrwo3",
+          "from": "motherboard-mxuma0omo12t",
+          "to": "cooler-mxuma0omrf5b",
           "from_label": "Mainboard",
           "to_label": "CPU-Kühler",
           "length_mm": 104,
@@ -2021,8 +2021,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxukp4jzor6g",
-          "to": "fan-mxukp4jztak2",
+          "from": "motherboard-mxuma0omo12t",
+          "to": "fan-mxuma0omtx2w",
           "from_label": "Mainboard",
           "to_label": "Abluft oben",
           "length_mm": 121,
@@ -2059,8 +2059,8 @@
         {
           "kind": "panel",
           "cable": "Power/Reset/LED",
-          "from": "motherboard-mxukp4jzor6g",
-          "to": "frontio-mxukp4jzuh7o",
+          "from": "motherboard-mxuma0omo12t",
+          "to": "frontio-mxuma0omug2s",
           "from_label": "Mainboard",
           "to_label": "Front-I/O",
           "length_mm": 314,
@@ -2097,8 +2097,8 @@
         {
           "kind": "usbc_front",
           "cable": "USB-C Header (Key-A)",
-          "from": "motherboard-mxukp4jzor6g",
-          "to": "frontio-mxukp4jzuh7o",
+          "from": "motherboard-mxuma0omo12t",
+          "to": "frontio-mxuma0omug2s",
           "from_label": "Mainboard",
           "to_label": "Front-I/O",
           "length_mm": 253,
@@ -2135,8 +2135,8 @@
         {
           "kind": "usb3_front",
           "cable": "USB 3.0 Header (19-Pin)",
-          "from": "motherboard-mxukp4jzor6g",
-          "to": "frontio-mxukp4jzuh7o",
+          "from": "motherboard-mxuma0omo12t",
+          "to": "frontio-mxuma0omug2s",
           "from_label": "Mainboard",
           "to_label": "Front-I/O",
           "length_mm": 260,
@@ -2173,8 +2173,8 @@
         {
           "kind": "audio_front",
           "cable": "HD-Audio",
-          "from": "motherboard-mxukp4jzor6g",
-          "to": "frontio-mxukp4jzuh7o",
+          "from": "motherboard-mxuma0omo12t",
+          "to": "frontio-mxuma0omug2s",
           "from_label": "Mainboard",
           "to_label": "Front-I/O",
           "length_mm": 429,
@@ -2243,7 +2243,7 @@
     },
     "tray_and_cable_space": [
       {
-        "owner": "motherboard-mxukp4jzor6g",
+        "owner": "motherboard-mxuma0omo12t",
         "center": [
           12.98,
           0,
@@ -2350,7 +2350,7 @@
     },
     "components": [
       {
-        "id": "motherboard-mxukp4jzor6g",
+        "id": "motherboard-mxuma0omo12t",
         "type": "motherboard",
         "label": "Mainboard",
         "params": {
@@ -2371,7 +2371,7 @@
         ]
       },
       {
-        "id": "gpu-mxukp4jzp6e6",
+        "id": "gpu-mxuma0ompneo",
         "type": "gpu",
         "label": "Grafikkarte",
         "params": {
@@ -2394,12 +2394,12 @@
           0
         ],
         "attach": {
-          "to": "gpumount-mxukp4jzqh3q",
+          "to": "gpumount-mxuma0omqq7u",
           "slot": 0
         }
       },
       {
-        "id": "gpumount-mxukp4jzqh3q",
+        "id": "gpumount-mxuma0omqq7u",
         "type": "gpumount",
         "label": "GPU-Halterung",
         "params": {
@@ -2421,7 +2421,7 @@
         ]
       },
       {
-        "id": "cooler-mxukp4jzrwo3",
+        "id": "cooler-mxuma0omrf5b",
         "type": "cooler",
         "label": "CPU-Kühler",
         "params": {
@@ -2444,7 +2444,7 @@
         ]
       },
       {
-        "id": "psu-mxukp4jzs02e",
+        "id": "psu-mxuma0oms0xf",
         "type": "psu",
         "label": "Netzteil",
         "params": {
@@ -2466,7 +2466,7 @@
         ]
       },
       {
-        "id": "fan-mxukp4jztak2",
+        "id": "fan-mxuma0omtx2w",
         "type": "fan",
         "label": "Abluft oben",
         "params": {
@@ -2490,7 +2490,7 @@
         ]
       },
       {
-        "id": "frontio-mxukp4jzuh7o",
+        "id": "frontio-mxuma0omug2s",
         "type": "frontio",
         "label": "Front-I/O",
         "params": {

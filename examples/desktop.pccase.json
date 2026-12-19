@@ -2,8 +2,8 @@
   "$schema": "schema/pc-case-spec.schema.json",
   "format": "pc-case-spec",
   "version": 2,
-  "generator": "PC-Case-Generator Editor 0.2",
-  "created": "2026-12-19T15:29:37.106Z",
+  "generator": "PC-Case-Generator Editor 1.0",
+  "created": "2026-12-19T16:13:51.481Z",
   "units": "mm",
   "coordinate_system": {
     "x": "Breite: links -> rechts (von vorne gesehen)",
@@ -151,7 +151,7 @@
   "variants": [],
   "components": [
     {
-      "id": "motherboard-mxukp4k1vuxw",
+      "id": "motherboard-mxuma0oovi7k",
       "type": "motherboard",
       "type_label": "Mainboard",
       "label": "Mainboard",
@@ -592,7 +592,7 @@
       }
     },
     {
-      "id": "gpu-mxukp4k1wcqp",
+      "id": "gpu-mxuma0oowvch",
       "type": "gpu",
       "type_label": "Grafikkarte",
       "label": "Grafikkarte",
@@ -606,7 +606,7 @@
         "mount": "Schrauben"
       },
       "attached_to": {
-        "id": "motherboard-mxukp4k1vuxw",
+        "id": "motherboard-mxuma0oovi7k",
         "type": "motherboard",
         "slot": 1
       },
@@ -821,7 +821,7 @@
       }
     },
     {
-      "id": "cooler-mxukp4k1xx1u",
+      "id": "cooler-mxuma0ooxg0w",
       "type": "cooler",
       "type_label": "CPU-Kühler",
       "label": "CPU-Kühler",
@@ -923,7 +923,7 @@
       ]
     },
     {
-      "id": "psu-mxukp4k1y389",
+      "id": "psu-mxuma0ooypx0",
       "type": "psu",
       "type_label": "Netzteil",
       "label": "Netzteil",
@@ -1206,7 +1206,7 @@
       ]
     },
     {
-      "id": "fan-mxukp4k1zche",
+      "id": "fan-mxuma0oozcim",
       "type": "fan",
       "type_label": "Lüfter",
       "label": "Zuluft links vorne",
@@ -1387,7 +1387,7 @@
       ]
     },
     {
-      "id": "fan-mxukp4k1106cv",
+      "id": "fan-mxuma0oo10ajw",
       "type": "fan",
       "type_label": "Lüfter",
       "label": "Zuluft links hinten",
@@ -1568,7 +1568,7 @@
       ]
     },
     {
-      "id": "drive25-mxukp4k1114h6",
+      "id": "drive25-mxuma0oo11rmc",
       "type": "drive25",
       "type_label": "SSD 2,5\"",
       "label": "SSD",
@@ -1768,7 +1768,7 @@
       ]
     },
     {
-      "id": "display-mxukp4k112atv",
+      "id": "display-mxuma0oo120o4",
       "type": "display",
       "type_label": "Display / Touch",
       "label": "Status-Display",
@@ -2023,17 +2023,17 @@
       {
         "axis": "x",
         "sign": -1,
-        "component": "fan-mxukp4k1zche"
+        "component": "fan-mxuma0oozcim"
       },
       {
         "axis": "y",
         "sign": 1,
-        "component": "psu-mxukp4k1y389"
+        "component": "psu-mxuma0ooypx0"
       },
       {
         "axis": "z",
         "sign": -1,
-        "component": "drive25-mxukp4k1114h6"
+        "component": "drive25-mxuma0oo11rmc"
       }
     ],
     "interior_size": [
@@ -2081,8 +2081,8 @@
         {
           "kind": "atx24",
           "cable": "24-Pin ATX",
-          "from": "psu-mxukp4k1y389",
-          "to": "motherboard-mxukp4k1vuxw",
+          "from": "psu-mxuma0ooypx0",
+          "to": "motherboard-mxuma0oovi7k",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 296,
@@ -2119,8 +2119,8 @@
         {
           "kind": "eps8",
           "cable": "CPU 8-Pin (EPS)",
-          "from": "psu-mxukp4k1y389",
-          "to": "motherboard-mxukp4k1vuxw",
+          "from": "psu-mxuma0ooypx0",
+          "to": "motherboard-mxuma0oovi7k",
           "from_label": "Netzteil",
           "to_label": "Mainboard",
           "length_mm": 157,
@@ -2157,8 +2157,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxukp4k1vuxw",
-          "to": "cooler-mxukp4k1xx1u",
+          "from": "motherboard-mxuma0oovi7k",
+          "to": "cooler-mxuma0ooxg0w",
           "from_label": "Mainboard",
           "to_label": "CPU-Kühler",
           "length_mm": 90,
@@ -2195,8 +2195,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxukp4k1vuxw",
-          "to": "fan-mxukp4k1zche",
+          "from": "motherboard-mxuma0oovi7k",
+          "to": "fan-mxuma0oozcim",
           "from_label": "Mainboard",
           "to_label": "Zuluft links vorne",
           "length_mm": 404,
@@ -2233,8 +2233,8 @@
         {
           "kind": "fan4",
           "cable": "Lüfter 4-Pin",
-          "from": "motherboard-mxukp4k1vuxw",
-          "to": "fan-mxukp4k1106cv",
+          "from": "motherboard-mxuma0oovi7k",
+          "to": "fan-mxuma0oo10ajw",
           "from_label": "Mainboard",
           "to_label": "Zuluft links hinten",
           "length_mm": 416,
@@ -2271,8 +2271,8 @@
         {
           "kind": "sata_power",
           "cable": "SATA-Strom",
-          "from": "psu-mxukp4k1y389",
-          "to": "drive25-mxukp4k1114h6",
+          "from": "psu-mxuma0ooypx0",
+          "to": "drive25-mxuma0oo11rmc",
           "from_label": "Netzteil",
           "to_label": "SSD",
           "length_mm": 90,
@@ -2309,8 +2309,8 @@
         {
           "kind": "sata_data",
           "cable": "SATA-Daten",
-          "from": "motherboard-mxukp4k1vuxw",
-          "to": "drive25-mxukp4k1114h6",
+          "from": "motherboard-mxuma0oovi7k",
+          "to": "drive25-mxuma0oo11rmc",
           "from_label": "Mainboard",
           "to_label": "SSD",
           "length_mm": 345,
@@ -2347,8 +2347,8 @@
         {
           "kind": "video",
           "cable": "Videokabel (HDMI/DP)",
-          "from": "gpu-mxukp4k1wcqp",
-          "to": "display-mxukp4k112atv",
+          "from": "gpu-mxuma0oowvch",
+          "to": "display-mxuma0oo120o4",
           "from_label": "Grafikkarte",
           "to_label": "Status-Display",
           "length_mm": 360,
@@ -2380,8 +2380,8 @@
         {
           "kind": "usb2",
           "cable": "USB 2.0 Header",
-          "from": "motherboard-mxukp4k1vuxw",
-          "to": "display-mxukp4k112atv",
+          "from": "motherboard-mxuma0oovi7k",
+          "to": "display-mxuma0oo120o4",
           "from_label": "Mainboard",
           "to_label": "Status-Display",
           "length_mm": 271,
@@ -2450,7 +2450,7 @@
     },
     "tray_and_cable_space": [
       {
-        "owner": "motherboard-mxukp4k1vuxw",
+        "owner": "motherboard-mxuma0oovi7k",
         "center": [
           0,
           0,
@@ -2556,7 +2556,7 @@
     },
     "components": [
       {
-        "id": "motherboard-mxukp4k1vuxw",
+        "id": "motherboard-mxuma0oovi7k",
         "type": "motherboard",
         "label": "Mainboard",
         "params": {
@@ -2577,7 +2577,7 @@
         ]
       },
       {
-        "id": "gpu-mxukp4k1wcqp",
+        "id": "gpu-mxuma0oowvch",
         "type": "gpu",
         "label": "Grafikkarte",
         "params": {
@@ -2600,12 +2600,12 @@
           0
         ],
         "attach": {
-          "to": "motherboard-mxukp4k1vuxw",
+          "to": "motherboard-mxuma0oovi7k",
           "slot": 0
         }
       },
       {
-        "id": "cooler-mxukp4k1xx1u",
+        "id": "cooler-mxuma0ooxg0w",
         "type": "cooler",
         "label": "CPU-Kühler",
         "params": {
@@ -2628,7 +2628,7 @@
         ]
       },
       {
-        "id": "psu-mxukp4k1y389",
+        "id": "psu-mxuma0ooypx0",
         "type": "psu",
         "label": "Netzteil",
         "params": {
@@ -2650,7 +2650,7 @@
         ]
       },
       {
-        "id": "fan-mxukp4k1zche",
+        "id": "fan-mxuma0oozcim",
         "type": "fan",
         "label": "Zuluft links vorne",
         "params": {
@@ -2674,7 +2674,7 @@
         ]
       },
       {
-        "id": "fan-mxukp4k1106cv",
+        "id": "fan-mxuma0oo10ajw",
         "type": "fan",
         "label": "Zuluft links hinten",
         "params": {
@@ -2698,7 +2698,7 @@
         ]
       },
       {
-        "id": "drive25-mxukp4k1114h6",
+        "id": "drive25-mxuma0oo11rmc",
         "type": "drive25",
         "label": "SSD",
         "params": {
@@ -2718,7 +2718,7 @@
         ]
       },
       {
-        "id": "display-mxukp4k112atv",
+        "id": "display-mxuma0oo120o4",
         "type": "display",
         "label": "Status-Display",
         "params": {

@@ -275,7 +275,7 @@ export function buildSpec(state) {
     $schema: SCHEMA_URL,
     format: SPEC_FORMAT,
     version: SPEC_VERSION,
-    generator: 'PC-Case-Generator Editor 0.2',
+    generator: 'PC-Case-Generator Editor 1.0',
     created: new Date().toISOString(),
     units: 'mm',
     coordinate_system: {
