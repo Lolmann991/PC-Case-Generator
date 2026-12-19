@@ -1,741 +1,895 @@
+// Controller: Zustand, Verlauf, Auswahl, Menüs und Tastatur. Die 3D-Ansicht lebt in viewer.js,
+// der Inspektor in ui/inspector.js.
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { LIBRARY, buildComponent, applyPreset } from './library.js';
-import { PRINT_MATERIALS, SHEET_MATERIALS } from './manufacturing.js';
-import { buildSpec, resolveComponent, SPEC_FORMAT } from './spec.js';
-import { defaultSettings, makeComp, exampleAtx, exampleItx } from './examples.js';
+import { Viewer } from './viewer.js';
+import { LIBRARY, CATEGORY_ORDER } from './library.js';
+import { buildSpec, resolveComponent, obbAabb, SPEC_FORMAT } from './spec.js';
+import { TEMPLATES, defaultSettings, migrateSettings, makeComp, newId } from './templates.js';
+import { loadPresets, addPreset, removePreset, exportPresets, importPresets } from './presets.js';
+import { makeZip, SKILL_FILES } from './zip.js';
+import { icon } from './ui/icons.js';
+import { h, esc, toast, popover, sheet, ask, palette, segmented, button } from './ui/kit.js';
+import { Inspector } from './ui/inspector.js';
 
-THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 const $ = (s) => document.querySelector(s);
 const r2 = (v) => Math.round(v * 100) / 100;
-const STORAGE_KEY = 'pc-case-generator:project';
+const PROJECT_KEY = 'pcg:project:v2';
+const PREFS_KEY = 'pcg:prefs:v1';
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = isMac ? '⌘' : 'Strg+';
 
 // ---------------------------------------------------------------- Zustand
-let state = loadAutosave() || { settings: defaultSettings(), components: [] };
-let selectedId = null;
-let lastSpec = null;
-const objects = new Map(); // id -> { group, mesh, overlays }
-const history = { stack: [], index: -1 };
-
-// ---------------------------------------------------------------- Three.js Grundgerüst
-const viewport = $('#viewport');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(window.devicePixelRatio);
-viewport.appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x15181c);
-const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
-camera.up.set(0, 0, 1);
-camera.position.set(-700, -900, 650);
-
-scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x30343a, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(-400, -600, 900);
-scene.add(sun);
-
-const grid = new THREE.GridHelper(1200, 120, 0x3a424c, 0x262c33);
-grid.rotation.x = Math.PI / 2;
-scene.add(grid);
-const axes = new THREE.AxesHelper(120);
-scene.add(axes);
-
-const orbit = new OrbitControls(camera, renderer.domElement);
-orbit.target.set(0, 0, 200);
-orbit.enableDamping = true;
-
-const tc = new TransformControls(camera, renderer.domElement);
-tc.setSize(0.9);
-scene.add(tc.getHelper ? tc.getHelper() : tc);
-
-const shellGroup = new THREE.Group();
-scene.add(shellGroup);
-
-function resize() {
-  const w = viewport.clientWidth, h = viewport.clientHeight;
-  renderer.setSize(w, h);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-}
-new ResizeObserver(resize).observe(viewport);
-resize();
-
-renderer.setAnimationLoop(() => {
-  orbit.update();
-  renderer.render(scene, camera);
-});
-
-// ---------------------------------------------------------------- Komponenten-Darstellung
-const holeMat = new THREE.MeshStandardMaterial({ color: 0xffc107, emissive: 0x553d00 });
-const standoffMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.6, roughness: 0.4 });
-const openingMat = new THREE.LineBasicMaterial({ color: 0x00e5ff });
-const softKeepMat = new THREE.LineBasicMaterial({ color: 0xff9800, transparent: true, opacity: 0.55 });
-const hardKeepMat = new THREE.LineBasicMaterial({ color: 0xff5252 });
-
-function alignTo(obj, n) {
-  obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...n).normalize());
-}
-
-function makeRect(center, n, u, w, h) {
-  const N = new THREE.Vector3(...n), U = new THREE.Vector3(...u), V = new THREE.Vector3().crossVectors(N, U);
-  const C = new THREE.Vector3(...center).addScaledVector(N, 0.5);
-  const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) =>
-    C.clone().addScaledVector(U, a * w / 2).addScaledVector(V, b * h / 2));
-  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), openingMat);
-}
-
-function makeCircle(center, n, d) {
-  const N = new THREE.Vector3(...n);
-  const U = Math.abs(N.z) < 0.9 ? new THREE.Vector3(0, 0, 1).cross(N).normalize() : new THREE.Vector3(1, 0, 0);
-  const V = new THREE.Vector3().crossVectors(N, U);
-  const C = new THREE.Vector3(...center).addScaledVector(N, 0.5);
-  const pts = [];
-  for (let i = 0; i <= 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    pts.push(C.clone().addScaledVector(U, Math.cos(a) * d / 2).addScaledVector(V, Math.sin(a) * d / 2));
-  }
-  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), openingMat);
-}
-
-function boxEdges(center, size, mat) {
-  const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)), mat);
-  e.position.set(...center);
-  return e;
-}
-
-function buildObject(comp) {
-  const def = LIBRARY[comp.type];
-  const built = buildComponent(comp);
-  const group = new THREE.Group();
-  group.userData.compId = comp.id;
-
-  const isKeep = !!def.isKeepout;
-  const mat = new THREE.MeshStandardMaterial({
-    color: def.color, roughness: 0.75, metalness: 0.1,
-    transparent: isKeep || comp.type === 'fan', opacity: isKeep ? 0.18 : comp.type === 'fan' ? 0.85 : 1,
-    depthWrite: !isKeep,
-  });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...built.size), mat);
-  mesh.userData.compId = comp.id;
-  group.add(mesh);
-  group.add(boxEdges([0, 0, 0], built.size, new THREE.LineBasicMaterial({ color: isKeep ? 0xff9800 : 0x0b0d10 })));
-
-  for (const d of built.details || []) {
-    const m = new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.6, transparent: d.opacity !== undefined, opacity: d.opacity ?? 1 });
-    let o;
-    if (d.kind === 'box') o = new THREE.Mesh(new THREE.BoxGeometry(...d.size), m);
-    else { o = new THREE.Mesh(new THREE.CylinderGeometry(d.d / 2, d.d / 2, d.h, 40), m); alignTo(o, d.axis); }
-    o.position.set(...d.center);
-    o.userData.compId = comp.id;
-    group.add(o);
-  }
-
-  const overlays = { holes: new THREE.Group(), keepouts: new THREE.Group(), air: new THREE.Group() };
-  for (const h of built.holes || []) {
-    const len = h.standoff_height || 6;
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry((h.clearance_d || 3.4) / 2 + (h.standoff_height ? 1.2 : 0.3), (h.clearance_d || 3.4) / 2 + (h.standoff_height ? 1.2 : 0.3), len, 16), h.standoff_height ? standoffMat : holeMat);
-    alignTo(cyl, h.n);
-    const n = new THREE.Vector3(...h.n);
-    cyl.position.copy(new THREE.Vector3(...h.p).addScaledVector(n, len / 2));
-    overlays.holes.add(cyl);
-  }
-  for (const o of built.openings || []) {
-    overlays.holes.add(o.shape === 'rect' ? makeRect(o.center, o.n, o.u, o.width, o.height) : makeCircle(o.center, o.n, o.diameter));
-  }
-  for (const k of built.keepouts || []) overlays.keepouts.add(boxEdges(k.center, k.size, k.hard ? hardKeepMat : softKeepMat));
-  for (const a of built.airflow || []) {
-    overlays.air.add(new THREE.ArrowHelper(new THREE.Vector3(...a.dir), new THREE.Vector3(...a.p), 70, 0x4fc3ff, 18, 10));
-  }
-  Object.values(overlays).forEach((g) => group.add(g));
-
-  group.position.set(...comp.position);
-  group.rotation.set(...comp.rotation.map(THREE.MathUtils.degToRad), 'XYZ');
-  return { group, mesh, overlays, built };
-}
-
-function rebuildObject(comp) {
-  const old = objects.get(comp.id);
-  if (old) {
-    if (tc.object === old.group) tc.detach();
-    scene.remove(old.group);
-    disposeTree(old.group);
-  }
-  const obj = buildObject(comp);
-  objects.set(comp.id, obj);
-  scene.add(obj.group);
-  applyOverlayVisibility(obj);
-  if (comp.id === selectedId) tc.attach(obj.group);
-}
-
-function disposeTree(o) {
-  o.traverse((c) => { c.geometry?.dispose(); if (c.material && ![holeMat, standoffMat, openingMat, softKeepMat, hardKeepMat].includes(c.material)) c.material.dispose?.(); });
-}
-
-function rebuildAll() {
-  for (const [id, o] of objects) { scene.remove(o.group); disposeTree(o.group); }
-  objects.clear();
-  tc.detach();
-  state.components.forEach(rebuildObject);
-  if (selectedId && !findComp(selectedId)) selectedId = null;
-  select(selectedId);
-  renderOutliner();
-  renderSettings();
-  scheduleDerived();
-}
-
-function applyOverlayVisibility(obj) {
-  obj.overlays.holes.visible = $('#show-holes').checked;
-  obj.overlays.keepouts.visible = $('#show-keepouts').checked;
-  obj.overlays.air.visible = $('#show-air').checked;
-}
-
-// ---------------------------------------------------------------- Abgeleitete Daten (Hülle, Kollisionen, Status)
-let derivedTimer = null;
-function scheduleDerived() {
-  clearTimeout(derivedTimer);
-  derivedTimer = setTimeout(updateDerived, 60);
-}
-
-function updateDerived() {
-  lastSpec = buildSpec(state);
-  const d = lastSpec.derived;
-  const comps = state.components.length;
-
-  // Hülle
-  shellGroup.clear();
-  if (comps && $('#show-shell').checked) {
-    const ext = d.exterior_aabb, int = d.interior_aabb;
-    const size = [0, 1, 2].map((i) => ext.max[i] - ext.min[i]);
-    const center = [0, 1, 2].map((i) => (ext.max[i] + ext.min[i]) / 2);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ color: 0x4fa3ff, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.BackSide }));
-    box.position.set(...center);
-    shellGroup.add(box);
-    shellGroup.add(boxEdges(center, size, new THREE.LineBasicMaterial({ color: 0x4fa3ff })));
-    const isize = [0, 1, 2].map((i) => int.max[i] - int.min[i]);
-    const icenter = [0, 1, 2].map((i) => (int.max[i] + int.min[i]) / 2);
-    shellGroup.add(boxEdges(icenter, isize, new THREE.LineBasicMaterial({ color: 0x4fa3ff, transparent: true, opacity: 0.3 })));
-    for (const t of d.tray_and_cable_space) {
-      const e = boxEdges([0, 0, 0], t.size, new THREE.LineBasicMaterial({ color: 0xb388ff, transparent: true, opacity: 0.6 }));
-      e.position.set(...t.center);
-      const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...t.axes.x), new THREE.Vector3(...t.axes.y), new THREE.Vector3(...t.axes.z));
-      e.quaternion.setFromRotationMatrix(m);
-      if ($('#show-keepouts').checked) shellGroup.add(e);
-    }
-  }
-
-  // Kollisionen einfärben
-  const errIds = new Set(), warnIds = new Set();
-  for (const c of d.collisions) {
-    const set = c.severity === 'error' ? errIds : warnIds;
-    set.add(c.a); set.add(c.b);
-  }
-  for (const [id, o] of objects) {
-    const m = o.mesh.material;
-    m.emissive.setHex(id === selectedId ? 0x16324f : errIds.has(id) ? 0x7a0000 : 0x000000);
-  }
-
-  // Status
-  const ext = d.exterior_size;
-  $('#st-size').innerHTML = comps ? `Außen: <b>${ext[0].toFixed(0)} × ${ext[1].toFixed(0)} × ${ext[2].toFixed(0)} mm</b> (B×T×H)` : 'Leere Szene';
-  $('#st-volume').innerHTML = comps ? `Volumen: <b>${d.volume_l.toFixed(1)} l</b>` : '';
-  $('#st-mass').innerHTML = comps ? `Komponenten: <b>${d.total_component_mass_kg.toFixed(1)} kg</b>, ~${d.total_heat_w} W` : '';
-  $('#st-air').innerHTML = comps ? `Lüfter: <b>${d.airflow.intake_fans}</b> rein / <b>${d.airflow.exhaust_fans}</b> raus` : '';
-  const ne = d.collisions.filter((c) => c.severity === 'error').length;
-  const nw = d.collisions.length - ne + d.warnings.length;
-  $('#st-issues').innerHTML = ne + nw === 0
-    ? '<span class="o">✔ keine Probleme</span>'
-    : `<span class="e">${ne} Fehler</span> · <span class="w">${nw} Hinweise</span> (Details)`;
-  renderIssues();
-  renderOutliner(errIds, warnIds);
-  renderMfgResult();
-  saveAutosave();
-}
-
-function labelOf(id) { return findComp(id)?.label || id; }
-
-const KIND_TEXT = {
-  component_overlap: 'überschneidet',
-  keepout_violation: 'ragt in Freiraum',
-  blocks_tray_or_cable_space: 'blockiert Tray/Kabelraum von',
+const prefs = {
+  layers: { holes: true, keepouts: true, shell: true, air: false, dims: true, cables: false, ports: false },
+  snap: { move: 5, rot: 90 }, mode: 'translate', space: 'world', tab: 'object', hideLeft: false, hideRight: false, theme: 'system',
+  ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'),
 };
-function renderIssues() {
-  const p = $('#issues-panel');
-  const d = lastSpec.derived;
-  const items = [
-    ...d.collisions.map((c) => `<li class="${c.severity === 'error' ? 'e' : 'w'}">${labelOf(c.a)} ${KIND_TEXT[c.kind] || `→ ${c.kind.replace('soft_keepout:', 'Freiraum ')} von`} ${labelOf(c.b)} (${c.depth_mm} mm)</li>`),
-    ...d.warnings.map((w) => `<li class="w">${w}</li>`),
-  ];
-  p.innerHTML = `<h2>Prüfung</h2><ul>${items.join('') || '<li>Alles in Ordnung.</li>'}</ul>`;
-}
-$('#st-issues').onclick = () => { $('#issues-panel').hidden = !$('#issues-panel').hidden; };
+const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
 
-// ---------------------------------------------------------------- Auswahl / Outliner
-function findComp(id) { return state.components.find((c) => c.id === id); }
-
-function select(id) {
-  selectedId = id;
-  const obj = id && objects.get(id);
-  if (obj) tc.attach(obj.group); else tc.detach();
-  renderProps();
-  renderOutliner();
-  scheduleDerived();
-}
-
-function renderOutliner(errIds = new Set(), warnIds = new Set()) {
-  const ul = $('#outliner');
-  ul.innerHTML = '';
-  for (const c of state.components) {
-    const li = document.createElement('li');
-    if (c.id === selectedId) li.className = 'sel';
-    const color = '#' + LIBRARY[c.type].color.toString(16).padStart(6, '0');
-    li.innerHTML = `<span class="swatch" style="background:${color}"></span><span>${escapeHtml(c.label)}</span>`;
-    if (errIds.has(c.id)) li.innerHTML += '<span class="badge">Kollision</span>';
-    else if (warnIds.has(c.id)) li.innerHTML += '<span class="badge warn">Hinweis</span>';
-    li.onclick = () => select(c.id);
-    ul.appendChild(li);
-  }
-  if (!state.components.length) ul.innerHTML = '<li class="hint">Noch keine Komponenten.</li>';
-}
-
-function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-
-// Klick-Auswahl im Viewport (ohne Ziehen)
-const raycaster = new THREE.Raycaster();
-let downPos = null;
-renderer.domElement.addEventListener('pointerdown', (e) => { downPos = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 4 || tc.dragging) return;
-  const rect = renderer.domElement.getBoundingClientRect();
-  const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-  raycaster.setFromCamera(ndc, camera);
-  const meshes = [];
-  objects.forEach((o) => o.group.traverse((c) => { if (c.isMesh && c.userData.compId) meshes.push(c); }));
-  const hit = raycaster.intersectObjects(meshes, false)[0];
-  if (hit) select(hit.object.userData.compId);
-  else if (!tc.axis) select(null);
-});
-
-// ---------------------------------------------------------------- Transform-Gizmo
-tc.addEventListener('dragging-changed', (e) => {
-  orbit.enabled = !e.value;
-  if (!e.value) pushHistory();
-});
-tc.addEventListener('objectChange', () => {
-  const comp = findComp(tc.object?.userData.compId);
-  if (!comp) return;
-  const g = tc.object;
-  comp.position = [g.position.x, g.position.y, g.position.z].map(r2);
-  const e = new THREE.Euler().setFromQuaternion(g.quaternion, 'XYZ');
-  comp.rotation = [e.x, e.y, e.z].map((v) => r2(THREE.MathUtils.radToDeg(v)));
-  updateVecInputs(comp);
-  scheduleDerived();
-});
-
-function setMode(mode) {
-  tc.setMode(mode);
-  $('#mode-translate').classList.toggle('active', mode === 'translate');
-  $('#mode-rotate').classList.toggle('active', mode === 'rotate');
-}
-function toggleSpace() {
-  tc.setSpace(tc.space === 'world' ? 'local' : 'world');
-  $('#space-toggle').textContent = tc.space === 'world' ? 'Welt' : 'Lokal';
-  $('#space-toggle').classList.toggle('active', tc.space === 'local');
-}
-function applySnap() {
-  const m = Number($('#snap-move').value), r = Number($('#snap-rot').value);
-  tc.setTranslationSnap(m || null);
-  tc.setRotationSnap(r ? THREE.MathUtils.degToRad(r) : null);
-}
-$('#mode-translate').onclick = () => setMode('translate');
-$('#mode-rotate').onclick = () => setMode('rotate');
-$('#space-toggle').onclick = toggleSpace;
-$('#snap-move').onchange = applySnap;
-$('#snap-rot').onchange = applySnap;
-applySnap();
-
-for (const id of ['#show-holes', '#show-keepouts', '#show-air']) $(id).onchange = () => { objects.forEach(applyOverlayVisibility); scheduleDerived(); };
-$('#show-shell').onchange = scheduleDerived;
-
-// ---------------------------------------------------------------- Bibliothek (links)
-function renderLibrary() {
-  const lib = $('#library');
-  const cats = {};
-  for (const [type, def] of Object.entries(LIBRARY)) (cats[def.category] ||= []).push([type, def]);
-  for (const [cat, items] of Object.entries(cats)) {
-    const h = document.createElement('div'); h.className = 'cat'; h.textContent = cat; lib.appendChild(h);
-    const wrap = document.createElement('div'); wrap.className = 'items';
-    for (const [type, def] of items) {
-      const b = document.createElement('button');
-      b.innerHTML = `<span class="swatch" style="background:#${def.color.toString(16).padStart(6, '0')}"></span>${def.label}`;
-      b.onclick = () => addComponent(type);
-      wrap.appendChild(b);
-    }
-    lib.appendChild(wrap);
-  }
-}
-
-function addComponent(type) {
-  const def = LIBRARY[type];
-  const n = state.components.filter((c) => c.type === type).length + 1;
-  const comp = makeComp(type, n > 1 ? `${def.label} ${n}` : def.label, {}, [0, 0, 0]);
-  // neben bestehende Komponenten setzen und auf den Boden stellen
-  const pos = lastSpec && state.components.length ? lastSpec.derived.components_aabb.min[0] - 150 : 0;
-  comp.position = [r2(pos), 0, 0];
-  state.components.push(comp);
-  dropToFloor(comp);
-  rebuildObject(comp);
-  pushHistory();
-  select(comp.id);
-}
-
-function dropToFloor(comp) {
-  const r = resolveComponent(comp);
-  const minZ = r.obb.axes.reduce((s, a, k) => s - Math.abs(a.z) * r.obb.half[k], r.obb.c.z);
-  comp.position[2] = r2(comp.position[2] - minZ);
-}
-
-// ---------------------------------------------------------------- Eigenschaften (rechts)
-function field(container, label, inputEl, wide = false) {
-  const row = document.createElement('div');
-  row.className = 'row' + (wide ? ' wide' : '');
-  const l = document.createElement('label'); l.textContent = label;
-  row.append(l, inputEl);
-  container.appendChild(row);
-  return inputEl;
-}
-
-function inputFor(schema, value, onInput, onCommit) {
-  let el;
-  if (schema.type === 'select') {
-    el = document.createElement('select');
-    for (const o of schema.options) { const op = document.createElement('option'); op.value = o; op.textContent = o; el.appendChild(op); }
-    el.value = value;
-    el.onchange = () => { onInput(el.value); onCommit(); };
-  } else if (schema.type === 'boolean') {
-    el = document.createElement('input'); el.type = 'checkbox'; el.checked = !!value;
-    el.onchange = () => { onInput(el.checked); onCommit(); };
-  } else if (schema.type === 'number') {
-    el = document.createElement('input'); el.type = 'number';
-    Object.assign(el, { min: schema.min ?? '', max: schema.max ?? '', step: schema.step ?? 'any', value });
-    el.oninput = () => { if (el.value !== '' && !isNaN(el.valueAsNumber)) onInput(el.valueAsNumber); };
-    el.onchange = onCommit;
-  } else {
-    el = document.createElement('input'); el.type = 'text'; el.value = value ?? '';
-    el.oninput = () => onInput(el.value);
-    el.onchange = onCommit;
-  }
-  return el;
-}
-
-const vecInputs = { position: [], rotation: [] };
-function vecRow(container, label, comp, key, step) {
-  const h = document.createElement('h3'); h.textContent = label; container.appendChild(h);
-  const row = document.createElement('div'); row.className = 'vec';
-  vecInputs[key] = [];
-  ['x', 'y', 'z'].forEach((ax, i) => {
-    const s = document.createElement('span'); s.className = ax; s.textContent = ax.toUpperCase();
-    const inp = document.createElement('input'); inp.type = 'number'; inp.step = step; inp.value = comp[key][i];
-    inp.oninput = () => {
-      if (isNaN(inp.valueAsNumber)) return;
-      comp[key][i] = inp.valueAsNumber;
-      const g = objects.get(comp.id).group;
-      g.position.set(...comp.position);
-      g.rotation.set(...comp.rotation.map(THREE.MathUtils.degToRad), 'XYZ');
-      scheduleDerived();
-    };
-    inp.onchange = pushHistory;
-    vecInputs[key].push(inp);
-    row.append(s, inp);
-  });
-  container.appendChild(row);
-}
-
-function updateVecInputs(comp) {
-  if (comp.id !== selectedId) return;
-  vecInputs.position.forEach((inp, i) => { if (document.activeElement !== inp) inp.value = comp.position[i]; });
-  vecInputs.rotation.forEach((inp, i) => { if (document.activeElement !== inp) inp.value = comp.rotation[i]; });
-}
-
-function renderProps() {
-  const box = $('#props');
-  box.innerHTML = '';
-  const comp = findComp(selectedId);
-  if (!comp) { box.innerHTML = '<p class="hint">Komponente anklicken oder links hinzufügen.<br><br><b>Tasten:</b> W Verschieben · E Drehen · Q Welt/Lokal · Entf Löschen · Strg+D Duplizieren · F Fokus · Strg+Z/Y Undo/Redo</p>'; return; }
-  const def = LIBRARY[comp.type];
-
-  field(box, 'Name', inputFor({ type: 'text' }, comp.label, (v) => { comp.label = v; renderOutliner(); }, pushHistory));
-  const typeInfo = document.createElement('p'); typeInfo.className = 'hint'; typeInfo.textContent = `Typ: ${def.label}`; box.appendChild(typeInfo);
-
-  for (const [key, schema] of Object.entries(def.params)) {
-    const label = schema.label + (schema.unit ? ` (${schema.unit})` : '');
-    field(box, label, inputFor(schema, comp.params[key], (v) => {
-      comp.params[key] = v;
-      if (key === 'preset') { applyPreset(comp); renderProps(); }
-      else if (def.presets && def.presets[comp.params.preset] && key in def.presets[comp.params.preset]) {
-        comp.params.preset = 'Benutzerdefiniert';
-        const sel = box.querySelector('select'); if (sel) sel.value = 'Benutzerdefiniert';
-      }
-      rebuildObject(comp);
-      scheduleDerived();
-    }, pushHistory));
-  }
-
-  vecRow(box, 'Position (mm)', comp, 'position', 1);
-  vecRow(box, 'Rotation (°)', comp, 'rotation', 15);
-
-  const btns = document.createElement('div'); btns.className = 'btns';
-  const btn = (text, fn, cls = '') => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = fn; btns.appendChild(b); };
-  for (const [ax, i] of [['X', 0], ['Y', 1], ['Z', 2]]) btn(`↻90° ${ax}`, () => rotate90(comp, i));
-  btn('Auf Boden', () => { dropToFloor(comp); syncObject(comp); pushHistory(); });
-  btn('Fokus', () => focusOn(comp));
-  btn('Duplizieren', () => duplicate(comp));
-  btn('Löschen', () => remove(comp), 'danger');
-  box.appendChild(btns);
-
-  // Löcher anpassen
-  const h = document.createElement('h3'); h.textContent = comp.customHoles ? 'Befestigungslöcher (angepasst)' : 'Befestigungslöcher'; box.appendChild(h);
-  const hint = document.createElement('p'); hint.className = 'hint';
-  hint.textContent = 'Lokale Koordinaten (mm, Ursprung = Boxmitte). p = Position, n = Richtung zur tragenden Struktur.';
-  box.appendChild(hint);
-  const ta = document.createElement('textarea');
-  ta.value = JSON.stringify(buildComponent(comp).holes, null, 0).replace(/\},\{/g, '},\n{');
-  box.appendChild(ta);
-  const hb = document.createElement('div'); hb.className = 'btns';
-  const apply = document.createElement('button'); apply.textContent = 'Löcher übernehmen';
-  apply.onclick = () => {
-    try {
-      const holes = JSON.parse(ta.value);
-      if (!Array.isArray(holes) || holes.some((x) => !Array.isArray(x.p) || !Array.isArray(x.n))) throw new Error('Jedes Loch braucht p:[x,y,z] und n:[x,y,z]');
-      comp.customHoles = holes; rebuildObject(comp); pushHistory(); renderProps(); toast('Löcher übernommen');
-    } catch (err) { toast('Ungültiges JSON: ' + err.message); }
-  };
-  const reset = document.createElement('button'); reset.textContent = 'Standard';
-  reset.onclick = () => { delete comp.customHoles; rebuildObject(comp); pushHistory(); renderProps(); };
-  hb.append(apply, reset); box.appendChild(hb);
-}
-
-function syncObject(comp) {
-  const g = objects.get(comp.id).group;
-  g.position.set(...comp.position);
-  g.rotation.set(...comp.rotation.map(THREE.MathUtils.degToRad), 'XYZ');
-  updateVecInputs(comp);
-  scheduleDerived();
-}
-
-function rotate90(comp, axisIdx) {
-  const g = objects.get(comp.id).group;
-  const axis = new THREE.Vector3(); axis.setComponent(axisIdx, 1);
-  g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, Math.PI / 2));
-  const e = new THREE.Euler().setFromQuaternion(g.quaternion, 'XYZ');
-  comp.rotation = [e.x, e.y, e.z].map((v) => r2(THREE.MathUtils.radToDeg(v)));
-  syncObject(comp);
-  pushHistory();
-}
-
-function duplicate(comp) {
-  const copy = JSON.parse(JSON.stringify(comp));
-  copy.id = `${comp.type}-${Date.now().toString(36)}`;
-  copy.label = comp.label + ' (Kopie)';
-  copy.position = [comp.position[0] - 30, comp.position[1], comp.position[2]];
-  state.components.push(copy);
-  rebuildObject(copy);
-  pushHistory();
-  select(copy.id);
-}
-
-function remove(comp) {
-  const o = objects.get(comp.id);
-  if (o) { if (tc.object === o.group) tc.detach(); scene.remove(o.group); disposeTree(o.group); objects.delete(comp.id); }
-  state.components = state.components.filter((c) => c !== comp);
-  pushHistory();
-  select(null);
-}
-
-// ---------------------------------------------------------------- Gehäuse- & Fertigungseinstellungen (links)
-const CASE_FIELDS = {
-  name: { label: 'Name', type: 'text' },
-  style: { label: 'Bauweise', type: 'select', options: ['hybrid', 'frame', 'panels'] },
-  clearance: { label: 'Abstand zu Wänden (mm)', type: 'number', min: 0, max: 60, step: 1 },
-  cableSpace: { label: 'Kabelraum hinter Tray (mm)', type: 'number', min: 0, max: 60, step: 1 },
-  feetHeight: { label: 'Füße (mm)', type: 'number', min: 0, max: 60, step: 1 },
-  sideWindow: { label: 'Seitenfenster', type: 'boolean' },
-  windowSide: { label: 'Fensterseite', type: 'select', options: ['links (-X)', 'rechts (+X)'] },
-  dustFilters: { label: 'Staubfilter', type: 'boolean' },
-  ventilation: { label: 'Belüftung', type: 'text' },
-  notes: { label: 'Wünsche an die KI', type: 'text' },
-};
-const STYLE_HINT = { hybrid: 'Rahmen + Platten', frame: 'offenes Gerüst', panels: 'tragende Platten' };
-
-function renderSettings() {
-  const cs = $('#case-settings'); cs.innerHTML = '';
-  for (const [key, schema] of Object.entries(CASE_FIELDS)) {
-    const el = inputFor(schema, state.settings[key], (v) => { state.settings[key] = v; scheduleDerived(); }, pushHistory);
-    if (key === 'style') [...el.options].forEach((o) => { o.textContent = `${o.value} (${STYLE_HINT[o.value]})`; });
-    field(cs, schema.label, el, key === 'notes');
-  }
-
-  const m = state.settings.manufacturing;
-  const ms = $('#mfg-settings'); ms.innerHTML = '';
-  const methodSel = inputFor({ type: 'select', options: ['print', 'sheet'] }, m.method, (v) => { m.method = v; renderSettings(); scheduleDerived(); }, pushHistory);
-  methodSel.options[0].textContent = '3D-Druck'; methodSel.options[1].textContent = 'Blech';
-  field(ms, 'Fertigungsart', methodSel);
-  if (m.method === 'print') {
-    const matSel = inputFor({ type: 'select', options: Object.keys(PRINT_MATERIALS) }, m.print.material, (v) => { m.print.material = v; scheduleDerived(); }, pushHistory);
-    field(ms, 'Material', matSel);
-    field(ms, 'Düse (mm)', inputFor({ type: 'select', options: ['0.4', '0.6', '0.8'] }, String(m.print.nozzle), (v) => { m.print.nozzle = Number(v); scheduleDerived(); }, pushHistory));
-    const bedSel = inputFor({ type: 'select', options: ['180', '220', '256', '300', '350'] }, String(m.print.bed[0]), (v) => { const n = Number(v); m.print.bed = [n, n, n]; scheduleDerived(); }, pushHistory);
-    field(ms, 'Druckbett (mm)', bedSel);
-    field(ms, 'Gewinde', inputFor({ type: 'select', options: ['Einpressmutter M3 (Heat-Set)', 'Direkt verschraubt (selbstschneidend)', 'Sechskantmutter eingelegt'] }, m.print.insert, (v) => { m.print.insert = v; scheduleDerived(); }, pushHistory));
-  } else {
-    const matSel = inputFor({ type: 'select', options: Object.keys(SHEET_MATERIALS) }, m.sheet.material, (v) => { m.sheet.material = v; scheduleDerived(); }, pushHistory);
-    [...matSel.options].forEach((o) => { o.textContent = SHEET_MATERIALS[o.value].name; });
-    field(ms, 'Material', matSel);
-    field(ms, 'Oberfläche', inputFor({ type: 'select', options: ['Pulverbeschichtet', 'Eloxiert', 'Gebürstet', 'Roh'] }, m.sheet.finish, (v) => { m.sheet.finish = v; scheduleDerived(); }, pushHistory));
-  }
-}
-
-function renderMfgResult() {
-  const c = lastSpec?.manufacturing.computed;
-  const el = $('#mfg-result');
-  if (!c) { el.innerHTML = ''; return; }
-  let html = `<div>${c.material}</div>`;
-  if (c.method === 'print') {
-    html += `Wände: <b>${c.panel_thickness} mm</b> · Tray: <b>${c.tray_thickness} mm</b><br>`
-      + `Rahmenprofil: <b>${c.frame_profile.size}×${c.frame_profile.size} mm</b><br>`
-      + `Schraubdome: Ø${c.fasteners.boss_outer_d} mm, Bohrung ${c.fasteners.insert_hole_d} mm<br>`
-      + `${c.print_settings.perimeters} Perimeter, Schicht ${c.print_settings.layer_height} mm`;
-    if (c.oversize_parts.length) html += `<br><span class="w">Zu groß fürs Bett: ${c.oversize_parts.map((p) => `${p.part} → ${p.pieces} Teile`).join(', ')}</span>`;
-  } else {
-    html += `Seitenwände: <b>${c.panel_thickness} mm</b> · Chassis: <b>${c.chassis_thickness} mm</b> · Tray: <b>${c.tray_thickness} mm</b><br>`
-      + `Biegeradius: <b>${c.bend.inner_radius} mm</b>, K-Faktor ${c.bend.k_factor}<br>`
-      + `Min. Schenkel: ${c.bend.min_flange} mm · Loch↔Biegung ≥ ${c.bend.min_hole_to_bend} mm<br>`
-      + `Blechgewicht ca. <b>${c.estimated_sheet_mass_kg} kg</b>`;
-  }
-  for (const w of c.warnings) html += `<br><span class="w">⚠ ${w}</span>`;
-  el.innerHTML = html;
-}
-
-// ---------------------------------------------------------------- Verlauf (Undo/Redo) + Autosave
-function snapshot() { return JSON.stringify({ settings: state.settings, components: state.components }); }
-function pushHistory() {
-  const snap = snapshot();
-  if (history.stack[history.index] === snap) return;
-  history.stack = history.stack.slice(0, history.index + 1);
-  history.stack.push(snap);
-  if (history.stack.length > 100) history.stack.shift();
-  history.index = history.stack.length - 1;
-  scheduleDerived();
-}
-function restore(snap) { state = JSON.parse(snap); rebuildAll(); }
-function undo() { if (history.index > 0) restore(history.stack[--history.index]); }
-function redo() { if (history.index < history.stack.length - 1) restore(history.stack[++history.index]); }
-$('#btn-undo').onclick = undo;
-$('#btn-redo').onclick = redo;
-
-function saveAutosave() { try { localStorage.setItem(STORAGE_KEY, snapshot()); } catch { /* voll */ } }
-function loadAutosave() {
+function loadProject() {
   try {
-    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (s && Array.isArray(s.components)) return { settings: { ...defaultSettings(), ...s.settings }, components: s.components };
+    const s = JSON.parse(localStorage.getItem(PROJECT_KEY));
+    if (s && Array.isArray(s.components)) return { settings: migrateSettings(s.settings), components: s.components, variants: s.variants || [] };
   } catch { /* ignorieren */ }
   return null;
 }
 
-// ---------------------------------------------------------------- Datei: Neu / Öffnen / Export / Beispiele
-function loadProject(p, fit = true) {
-  state = { settings: { ...defaultSettings(), ...p.settings }, components: p.components };
-  selectedId = null;
-  rebuildAll();
-  pushHistory();
-  if (fit) setTimeout(() => setView('iso'), 80);
+const saved = loadProject();
+export const app = {
+  state: saved || { settings: defaultSettings(), components: [], variants: [] },
+  selection: [],
+  spec: null,
+  prefs,
+  section: { enabled: false, axis: 0, value: 0, flip: false },
+  stls: [],
+};
+const history = { stack: [], index: -1 };
+
+// ---------------------------------------------------------------- Viewer
+const viewer = new Viewer($('#viewport'), $('#labels'), {
+  onPick: (id, e) => pickFromView(id, e),
+  onContext: (id, x, y) => contextMenu(id, x, y),
+  onTransform: (updates) => {
+    for (const u of updates) {
+      const c = findComp(u.id);
+      if (c) { c.position = u.position; c.rotation = u.rotation; }
+    }
+    inspector.syncTransform();
+    scheduleDerived(120);
+  },
+  onTransformEnd: () => commit(),
+});
+app.viewer = viewer;
+const inspector = new Inspector(app, $('#inspector'), $('#tabs'));
+
+// ---------------------------------------------------------------- Hilfen
+export const findComp = (id) => app.state.components.find((c) => c.id === id);
+app.findComp = findComp;
+const selectedComps = () => app.selection.map(findComp).filter(Boolean);
+app.selectedComps = selectedComps;
+const colorHex = (type) => '#' + LIBRARY[type].color.toString(16).padStart(6, '0');
+app.colorHex = colorHex;
+
+function slug(s) { return (s || 'pc-case').normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'pc-case'; }
+function download(name, blob) {
+  const a = h('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-$('#btn-new').onclick = () => { if (!state.components.length || confirm('Aktuelles Projekt verwerfen?')) loadProject({ settings: defaultSettings(), components: [] }); };
-$('#btn-open').onclick = () => $('#file-input').click();
-$('#file-input').onchange = async (e) => {
-  const file = e.target.files[0]; if (!file) return;
+// ---------------------------------------------------------------- Verlauf
+function snapshot() { return JSON.stringify(app.state); }
+export function commit() {
+  const snap = snapshot();
+  if (history.stack[history.index] !== snap) {
+    history.stack = history.stack.slice(0, history.index + 1);
+    history.stack.push(snap);
+    if (history.stack.length > 150) history.stack.shift();
+    history.index = history.stack.length - 1;
+  }
+  try { localStorage.setItem(PROJECT_KEY, snap); } catch { toast('Speicher voll: Projekt bitte exportieren', 'alert'); }
+  updateUndo();
+  scheduleDerived();
+}
+app.commit = commit;
+function restore(snap) {
+  const s = JSON.parse(snap);
+  app.state = { settings: migrateSettings(s.settings), components: s.components, variants: s.variants || [] };
+  app.selection = app.selection.filter((id) => findComp(id));
+  viewer.setComponents(app.state.components);
+  viewer.setSelection(app.selection);
+  localStorage.setItem(PROJECT_KEY, snap);
+  updateUndo();
+  renderAll();
+}
+function undo() { if (history.index > 0) restore(history.stack[--history.index]); }
+function redo() { if (history.index < history.stack.length - 1) restore(history.stack[++history.index]); }
+function updateUndo() {
+  $('#tb-undo').disabled = history.index <= 0;
+  $('#tb-redo').disabled = history.index >= history.stack.length - 1;
+}
+
+// ---------------------------------------------------------------- Abgeleitete Daten
+let derivedTimer = 0;
+function scheduleDerived(delay = 40) {
+  clearTimeout(derivedTimer);
+  derivedTimer = setTimeout(updateDerived, delay);
+}
+app.scheduleDerived = scheduleDerived;
+
+function issuesOf(spec) {
+  const d = spec.derived;
+  return [
+    ...d.collisions.map((c) => ({ severity: c.severity, ids: [c.a, c.b], text: collisionText(c) })),
+    ...d.checks.map((c) => ({ severity: c.severity, ids: c.ids || [], text: c.text })),
+    ...d.warnings.map((w) => ({ severity: 'info', ids: [], text: w })),
+  ];
+}
+app.issuesOf = issuesOf;
+
+const KIND_TEXT = { component_overlap: 'überschneidet sich mit', keepout_violation: 'ragt in den Freiraum', blocks_tray_or_cable_space: 'blockiert Tray/Kabelraum von' };
+function collisionText(c) {
+  const a = findComp(c.a)?.label || c.a, b = findComp(c.b)?.label || c.b;
+  if (KIND_TEXT[c.kind]) return `${a} ${KIND_TEXT[c.kind]} ${b} (${c.depth_mm} mm)`;
+  const role = c.kind.replace('soft_keepout:', '').replace(/_/g, ' ');
+  return `${a} liegt im Freiraum „${role}“ von ${b} (${c.depth_mm} mm)`;
+}
+
+function updateDerived() {
+  app.spec = buildSpec(app.state);
+  const issues = issuesOf(app.spec);
+  const err = new Set(), warn = new Set();
+  for (const i of issues) for (const id of i.ids) (i.severity === 'error' ? err : warn).add(id);
+  app.errIds = err; app.warnIds = warn;
+  viewer.setStatus(err, warn);
+  viewer.setDerived(app.spec);
+  renderStats(issues);
+  renderTree();
+  inspector.refresh();
+}
+
+function renderStats(issues) {
+  const d = app.spec.derived;
+  const n = app.state.components.filter((c) => !LIBRARY[c.type].external).length;
+  const m = d.material_estimate;
+  const mat = m.grams !== undefined ? `${(m.grams / 1000).toFixed(2)} kg Filament · ~${Math.round(m.cost_eur)} €` : `${m.kg} kg Blech · ~${Math.round(m.cost_eur)} €`;
+  $('#stats').innerHTML = n
+    ? `<span><b>${d.exterior_size.map((v) => Math.round(v)).join(' × ')}</b> mm</span><span><b>${d.volume_l.toFixed(1)}</b> l</span><span class="hide-narrow">${mat}</span>`
+    : '<span class="muted">Leere Szene: Komponente links hineinziehen</span>';
+  const ne = issues.filter((i) => i.severity === 'error').length;
+  const nw = issues.filter((i) => i.severity === 'warning').length;
+  $('#issues-btn').innerHTML = ne + nw === 0
+    ? `${icon('check', 16, 'style="color:var(--green)"')}<span class="o">Alles in Ordnung</span>`
+    : `${icon('alert', 16, `style="color:var(${ne ? '--red' : '--orange'})"`)}${ne ? `<span class="e">${ne} Fehler</span>` : ''}${nw ? `<span class="w">${nw} Hinweise</span>` : ''}`;
+}
+
+// ---------------------------------------------------------------- Auswahl
+function expandGroups(ids) {
+  const out = new Set(ids);
+  for (const id of ids) {
+    const g = findComp(id)?.groupId;
+    if (g) app.state.components.forEach((c) => { if (c.groupId === g) out.add(c.id); });
+  }
+  return [...out];
+}
+
+export function select(ids, opts = {}) {
+  let next = opts.raw ? ids : expandGroups(ids);
+  if (opts.toggle) {
+    const cur = new Set(app.selection);
+    const allIn = next.every((id) => cur.has(id));
+    next.forEach((id) => (allIn ? cur.delete(id) : cur.add(id)));
+    next = [...cur];
+  }
+  app.selection = next.filter((id) => findComp(id));
+  viewer.setSelection(app.selection);
+  if (app.selection.length && prefs.tab !== 'object' && !opts.keepTab) setTab('object');
+  inspector.render();
+  renderTree();
+}
+app.select = select;
+
+function pickFromView(id, e) {
+  if (!id) { if (!e.shiftKey && !e.metaKey && !e.ctrlKey) select([]); return; }
+  select([id], { toggle: e.shiftKey || e.metaKey || e.ctrlKey, raw: e.altKey });
+}
+
+// ---------------------------------------------------------------- Komponenten
+function nextLabel(type) {
+  const base = LIBRARY[type].label;
+  const n = app.state.components.filter((c) => c.type === type).length;
+  return n ? `${base} ${n + 1}` : base;
+}
+
+function halfAlong(comp, n) {
+  const r = resolveComponent(comp);
+  return r.obb.axes.reduce((s, a, k) => s + Math.abs(a.dot(n)) * r.obb.half[k], 0);
+}
+
+export function addComponent(type, opts = {}) {
+  const preset = opts.preset;
+  const comp = makeComp(type, preset?.name || nextLabel(type), preset ? JSON.parse(JSON.stringify(preset.params)) : {});
+  if (preset?.customHoles) comp.customHoles = JSON.parse(JSON.stringify(preset.customHoles));
+  const step = prefs.snap.move || 1;
+  const snap = (v) => Math.round(v / step) * step;
+  if (opts.at) {
+    const n = opts.at.normal.clone();
+    const dom = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
+    const a = dom.indexOf(Math.max(...dom));
+    const axis = new THREE.Vector3(); axis.setComponent(a, Math.sign(n.getComponent(a)) || 1);
+    const p = opts.at.point.clone().addScaledVector(axis, halfAlong(comp, axis));
+    for (let i = 0; i < 3; i++) if (i !== a) p.setComponent(i, snap(p.getComponent(i)));
+    comp.position = p.toArray().map(r2);
+  } else if (app.spec && app.state.components.length) {
+    const box = app.spec.derived.components_aabb;
+    comp.position = [r2(snap(box.min[0] - 60 - halfAlong(comp, new THREE.Vector3(1, 0, 0)))), 0, 0];
+    dropToFloor(comp);
+  } else {
+    dropToFloor(comp);
+  }
+  app.state.components.push(comp);
+  viewer.upsert(comp);
+  commit();
+  select([comp.id]);
+  return comp;
+}
+app.addComponent = addComponent;
+
+export function updateComp(comp, opts = {}) {
+  if (opts.rebuild) viewer.upsert(comp); else viewer.syncTransform(comp);
+  scheduleDerived(opts.rebuild ? 30 : 60);
+}
+app.updateComp = updateComp;
+
+function dropToFloor(comp) {
+  const r = resolveComponent(comp);
+  comp.position[2] = r2(comp.position[2] - obbAabb(r.obb).min[2]);
+}
+app.dropToFloor = (comps = selectedComps()) => { comps.forEach((c) => { dropToFloor(c); viewer.syncTransform(c); }); inspector.syncTransform(); commit(); };
+
+app.dockExternal = (comp) => {
+  const spec = app.spec || buildSpec(app.state);
+  const r = resolveComponent(comp);
+  const hole = r.built.holes[0];
+  if (!hole) { toast('Keine Befestigungslöcher zum Andocken', 'info'); return; }
+  const n = r.N(hole.n);
+  const a = [0, 1, 2].reduce((best, i) => (Math.abs(n.getComponent(i)) > Math.abs(n.getComponent(best)) ? i : best), 0);
+  const s = Math.sign(n.getComponent(a));
+  const ext = spec.derived.exterior_aabb;
+  const bound = s > 0 ? ext.min[a] : ext.max[a];
+  const half = r.obb.axes.reduce((acc, ax, k) => acc + Math.abs(ax.getComponent(a)) * r.obb.half[k], 0);
+  comp.position[a] = r2(bound - s * half);
+  viewer.syncTransform(comp); inspector.syncTransform(); commit();
+  toast(`${comp.label} an die Außenseite angedockt`);
+};
+
+app.rotate90 = (axisIdx) => {
+  const comps = selectedComps();
+  if (!comps.length) return;
+  const axis = new THREE.Vector3(); axis.setComponent(axisIdx, 1);
+  const q = new THREE.Quaternion().setFromAxisAngle(axis, Math.PI / 2);
+  const center = new THREE.Vector3();
+  comps.forEach((c) => center.add(new THREE.Vector3(...c.position)));
+  center.divideScalar(comps.length);
+  for (const c of comps) {
+    const cq = new THREE.Quaternion().setFromEuler(new THREE.Euler(...c.rotation.map(THREE.MathUtils.degToRad), 'XYZ'));
+    cq.premultiply(q);
+    const e = new THREE.Euler().setFromQuaternion(cq, 'XYZ');
+    c.rotation = [e.x, e.y, e.z].map((v) => r2(THREE.MathUtils.radToDeg(v)));
+    const p = new THREE.Vector3(...c.position).sub(center).applyQuaternion(q).add(center);
+    c.position = p.toArray().map(r2);
+    viewer.syncTransform(c);
+  }
+  inspector.syncTransform();
+  commit();
+};
+
+app.duplicate = () => {
+  const comps = selectedComps();
+  if (!comps.length) return;
+  const gmap = {};
+  const copies = comps.map((c) => {
+    const k = JSON.parse(JSON.stringify(c));
+    k.id = newId(c.type);
+    k.label = `${c.label} Kopie`;
+    k.position = [r2(c.position[0] - 40), c.position[1], c.position[2]];
+    if (c.groupId) k.groupId = gmap[c.groupId] ||= newId('g');
+    return k;
+  });
+  app.state.components.push(...copies);
+  copies.forEach((c) => viewer.upsert(c));
+  commit();
+  select(copies.map((c) => c.id), { raw: true });
+  toast(copies.length > 1 ? `${copies.length} Objekte dupliziert` : 'Dupliziert', 'copy');
+};
+
+app.remove = (ids = app.selection) => {
+  if (!ids.length) return;
+  const set = new Set(ids);
+  ids.forEach((id) => viewer.remove(id));
+  app.state.components = app.state.components.filter((c) => !set.has(c.id));
+  app.selection = [];
+  viewer.setSelection([]);
+  commit();
+  inspector.render();
+  toast(ids.length > 1 ? `${ids.length} Objekte gelöscht` : 'Gelöscht', 'trash');
+};
+
+app.group = () => {
+  const comps = selectedComps();
+  if (comps.length < 2) { toast('Mindestens zwei Objekte auswählen', 'info'); return; }
+  const g = newId('g');
+  comps.forEach((c) => { c.groupId = g; });
+  commit(); inspector.render(); renderTree();
+  toast(`Gruppe mit ${comps.length} Objekten erstellt`, 'group');
+};
+app.ungroup = () => {
+  const comps = selectedComps().filter((c) => c.groupId);
+  if (!comps.length) return;
+  comps.forEach((c) => { delete c.groupId; });
+  commit(); inspector.render(); renderTree();
+  toast('Gruppe aufgelöst', 'group');
+};
+
+app.savePreset = (comp) => {
+  const p = addPreset(comp, comp.label);
+  renderLibrary();
+  toast(`„${p.name}“ unter Meine Teile gespeichert`, 'star');
+};
+
+app.focusSelection = () => viewer.view(null, app.selection.length ? app.selection : undefined);
+
+// ---------------------------------------------------------------- Einstellungen / Varianten
+app.setSetting = (path, value, opts = {}) => {
+  const keys = path.split('.');
+  let o = app.state.settings;
+  for (const k of keys.slice(0, -1)) o = o[k];
+  o[keys[keys.length - 1]] = value;
+  if (path === 'name') $('#project-name').value = value;
+  if (opts.commit) commit(); else scheduleDerived();
+  if (opts.rerender) inspector.render();
+};
+
+app.saveVariant = (name) => {
+  const s = app.state.settings;
+  app.state.variants.push({ id: newId('v'), name, overrides: JSON.parse(JSON.stringify({ style: s.style, design: s.design, fixing: s.fixing, profile: s.profile, manufacturing: s.manufacturing })) });
+  commit(); inspector.render();
+  toast(`Variante „${name}“ gespeichert`, 'layers');
+};
+app.applyVariant = (id) => {
+  const v = app.state.variants.find((x) => x.id === id);
+  if (!v) return;
+  Object.assign(app.state.settings, JSON.parse(JSON.stringify(v.overrides)));
+  commit(); inspector.render();
+  toast(`Variante „${v.name}“ aktiv`, 'layers');
+};
+app.deleteVariant = (id) => { app.state.variants = app.state.variants.filter((v) => v.id !== id); commit(); inspector.render(); };
+
+// ---------------------------------------------------------------- Projekt laden / speichern
+function setProject(state, fit = true) {
+  app.state = { settings: migrateSettings(state.settings), components: state.components || [], variants: state.variants || [] };
+  app.selection = [];
+  viewer.setComponents(app.state.components);
+  viewer.setSelection([]);
+  commit();
+  renderAll();
+  if (fit) setTimeout(() => viewer.view('iso'), 60);
+}
+app.setProject = setProject;
+
+function openJsonText(text, name) {
+  const data = JSON.parse(text);
+  if (data.format === 'pc-case-presets') { const n = importPresets(text); renderLibrary(); toast(`${n} Vorlagen importiert`, 'star'); return; }
+  if (data.format === SPEC_FORMAT && data.editor_state) setProject(data.editor_state);
+  else if (data.format === SPEC_FORMAT) {
+    setProject({ settings: defaultSettings(), components: data.components.map((c) => ({ id: c.id, type: c.type, label: c.label, params: c.params, position: c.transform.position, rotation: c.transform.rotation_deg, ...(c.group ? { groupId: c.group } : {}) })) });
+  } else if (Array.isArray(data.components)) setProject(data);
+  else throw new Error('Unbekanntes Format');
+  toast(`Geöffnet: ${name}`, 'open');
+}
+
+app.exportSpec = () => {
+  const spec = buildSpec(app.state);
+  download(`${slug(app.state.settings.name)}.pccase.json`, new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }));
+  const errors = spec.derived.collisions.filter((c) => c.severity === 'error').length + spec.derived.checks.filter((c) => c.severity === 'error').length;
+  toast(errors ? `Exportiert, aber ${errors} Fehler sind noch offen` : 'Exportiert. Jetzt in Claude: „Bau mir das Gerüst daraus“', errors ? 'alert' : 'export');
+};
+
+app.downloadSkill = async () => {
   try {
-    const data = JSON.parse(await file.text());
-    if (data.format === SPEC_FORMAT && data.editor_state) loadProject(data.editor_state);
-    else if (data.format === SPEC_FORMAT) {
-      loadProject({
-        settings: defaultSettings(),
-        components: data.components.map((c) => ({ id: c.id, type: c.type, label: c.label, params: c.params, position: c.transform.position, rotation: c.transform.rotation_deg })),
-      });
-    } else if (Array.isArray(data.components)) loadProject(data);
-    else throw new Error('Unbekanntes Format');
-    toast(`Geladen: ${file.name}`);
-  } catch (err) { toast('Konnte Datei nicht laden: ' + err.message); }
-  e.target.value = '';
-};
-$('#example-select').onchange = (e) => {
-  const v = e.target.value; e.target.value = '';
-  if (!v || (state.components.length && !confirm('Aktuelles Projekt durch Beispiel ersetzen?'))) return;
-  loadProject(v === 'atx' ? exampleAtx() : exampleItx());
-};
-$('#btn-export').onclick = () => {
-  const spec = buildSpec(state);
-  const blob = new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = (state.settings.name || 'pc-case').replace(/[^\w\-äöüÄÖÜß ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.pccase.json';
-  a.click();
-  URL.revokeObjectURL(a.href);
-  const errors = spec.derived.collisions.filter((c) => c.severity === 'error').length;
-  toast(errors ? `Exportiert – Achtung: ${errors} Kollision(en) in der Datei vermerkt` : 'JSON exportiert');
+    const files = await Promise.all(SKILL_FILES.map(async (f) => {
+      const res = await fetch(`.claude/skills/pc-case-skeleton/${f}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`${f}: HTTP ${res.status}`);
+      return { name: `pc-case-skeleton/${f}`, data: new Uint8Array(await res.arrayBuffer()) };
+    }));
+    download('pc-case-skeleton.zip', makeZip(files));
+    toast('Skill heruntergeladen: in claude.ai unter Einstellungen → Skills hochladen', 'skill');
+  } catch (e) {
+    toast(`Skill konnte nicht geladen werden (${e.message})`, 'alert');
+  }
 };
 
-function toast(msg) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+app.screenshot = () => {
+  fetch(viewer.screenshot()).then((r) => r.blob()).then((b) => download(`${slug(app.state.settings.name)}.png`, b));
+};
+
+app.loadStlFiles = async (files) => {
+  for (const f of files) {
+    try {
+      const info = viewer.loadStl(f.name, await f.arrayBuffer());
+      if (!app.stls.includes(f.name)) app.stls.push(f.name);
+      toast(`${f.name}: ${info.triangles.toLocaleString('de')} Dreiecke`, 'layers');
+    } catch (e) { toast(`${f.name}: ${e.message}`, 'alert'); }
+  }
+  renderTree();
+};
+
+// ---------------------------------------------------------------- Bibliothek (links)
+function libItem({ type, name, sub, color, iconName, preset }) {
+  const el = h('div', { class: 'lib-item', draggable: 'true', title: `${name}: klicken oder in die Szene ziehen` },
+    h('div', { class: 'tile', style: { background: color }, html: icon(iconName, 18) }),
+    h('div', { class: 'txt' }, h('div', { class: 'name', text: name }), h('div', { class: 'sub', text: sub })));
+  el.addEventListener('click', () => addComponent(type, { preset }));
+  el.addEventListener('dragstart', (e) => {
+    e.dataTransfer.setData('application/x-pcg', JSON.stringify({ type, presetId: preset?.id }));
+    e.dataTransfer.effectAllowed = 'copy';
+  });
+  if (preset) {
+    const x = h('button', { class: 'btn icon x', title: 'Vorlage löschen', html: icon('trash', 15) });
+    x.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (await ask('Vorlage löschen?', `„${preset.name}“ wird aus Meine Teile entfernt.`, 'Löschen', true)) { removePreset(preset.id); renderLibrary(); }
+    });
+    el.append(x);
+  }
+  return el;
 }
 
-// ---------------------------------------------------------------- Kamera
-function sceneBox() {
-  const box = new THREE.Box3();
-  objects.forEach((o) => box.expandByObject(o.group));
-  if (box.isEmpty()) box.set(new THREE.Vector3(-200, -200, 0), new THREE.Vector3(200, 200, 400));
-  return box;
+function renderLibrary() {
+  const q = $('#lib-search').value.trim().toLowerCase();
+  const lib = $('#library');
+  lib.innerHTML = '';
+  const match = (...s) => !q || s.join(' ').toLowerCase().includes(q);
+  const presets = loadPresets().filter((p) => LIBRARY[p.type] && match(p.name, LIBRARY[p.type].label));
+  const mine = h('div', { class: 'sec' });
+  if (presets.length) presets.forEach((p) => mine.append(libItem({ type: p.type, name: p.name, sub: LIBRARY[p.type].label, color: colorHex(p.type), iconName: LIBRARY[p.type].icon, preset: p })));
+  else if (!q) mine.append(h('div', { class: 'empty-note', text: 'Wähle eine Komponente und tippe „Als Vorlage speichern“: deine Maße landen hier, gespeichert im Browser.' }));
+  const actions = h('span', { style: { display: 'flex', gap: '2px' } },
+    h('button', { class: 'btn', title: 'Vorlagen exportieren', html: icon('export', 13), onclick: (e) => { e.preventDefault(); download('meine-teile.json', new Blob([exportPresets()], { type: 'application/json' })); } }),
+    h('button', { class: 'btn', title: 'Vorlagen importieren', html: icon('download', 13), onclick: (e) => { e.preventDefault(); $('#file-presets').click(); } }));
+  if (presets.length || !q) lib.append(sectionTitle('Meine Teile', mine, actions));
+
+  for (const cat of CATEGORY_ORDER) {
+    const items = Object.entries(LIBRARY).filter(([, d]) => d.category === cat && match(d.label, d.summary, cat));
+    if (!items.length) continue;
+    const box = h('div', { class: 'sec' });
+    items.forEach(([type, d]) => box.append(libItem({ type, name: d.label, sub: d.summary, color: colorHex(type), iconName: d.icon })));
+    lib.append(sectionTitle(cat, box));
+  }
+  if (!lib.children.length) lib.append(h('div', { class: 'sec' }, h('div', { class: 'empty-note', text: `Keine Komponente passt zu „${q}“.` })));
 }
-function setView(v) {
-  const box = sceneBox();
-  const c = box.getCenter(new THREE.Vector3());
-  const r = box.getSize(new THREE.Vector3()).length() * 0.5;
-  const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
-  const dirs = { iso: [-0.9, -1.1, 0.75], front: [0, -1, 0.0001], side: [-1, 0, 0.0001], top: [0, -0.0001, 1], fit: null };
-  const d = new THREE.Vector3(...(dirs[v] || camera.position.clone().sub(orbit.target).toArray())).normalize();
-  camera.position.copy(c).addScaledVector(d, dist);
-  orbit.target.copy(c);
+
+function sectionTitle(title, content, action) {
+  const key = `lib:${title}`;
+  const d = h('details', { class: 'disc' },
+    h('summary', { class: 'sec-title', style: { padding: '10px 14px 4px' } }, h('span', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, h('span', { class: 'chev', html: icon('chevron', 12) }), title), action || null),
+    content);
+  d.open = localStorage.getItem(`pcg:sec:${key}`) !== '0';
+  d.addEventListener('toggle', () => localStorage.setItem(`pcg:sec:${key}`, d.open ? '1' : '0'));
+  return d;
 }
-function focusOn(comp) {
-  const box = new THREE.Box3().setFromObject(objects.get(comp.id).group);
-  const c = box.getCenter(new THREE.Vector3());
-  const d = camera.position.clone().sub(orbit.target).normalize();
-  const dist = Math.max(box.getSize(new THREE.Vector3()).length() * 1.8, 250);
-  orbit.target.copy(c);
-  camera.position.copy(c).addScaledVector(d, dist);
+
+// ---------------------------------------------------------------- Szene (Outliner)
+function renderTree() {
+  const box = $('#scene-tree');
+  box.innerHTML = '';
+  const comps = app.state.components;
+  const list = h('ul', { class: 'tree' });
+  const sel = new Set(app.selection);
+  const item = (c, child) => {
+    const li = h('li', { class: `${sel.has(c.id) ? 'sel' : ''}${child ? ' child' : ''}`, title: LIBRARY[c.type].label },
+      h('span', { class: 'dot', style: { background: colorHex(c.type) } }),
+      h('span', { class: 'lbl', text: c.label }),
+      app.errIds?.has(c.id) ? h('span', { class: 'badge', text: '!' }) : app.warnIds?.has(c.id) ? h('span', { class: 'badge warn', text: '!' }) : null);
+    li.addEventListener('click', (e) => select([c.id], { toggle: e.shiftKey || e.metaKey || e.ctrlKey, raw: true }));
+    li.addEventListener('dblclick', () => viewer.view(null, [c.id]));
+    li.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!sel.has(c.id)) select([c.id], { raw: true }); contextMenu(c.id, e.clientX, e.clientY); });
+    return li;
+  };
+  const groups = {};
+  comps.forEach((c) => { if (c.groupId) (groups[c.groupId] ||= []).push(c); });
+  const done = new Set();
+  let gi = 0;
+  for (const c of comps) {
+    if (c.groupId && !done.has(c.groupId)) {
+      done.add(c.groupId);
+      const members = groups[c.groupId];
+      const head = h('li', { class: `group-head${members.every((m) => sel.has(m.id)) ? ' sel' : ''}`, html: `${icon('group', 14)}<span class="lbl">Gruppe ${++gi}</span><span class="muted">${members.length}</span>` });
+      head.addEventListener('click', (e) => select(members.map((m) => m.id), { toggle: e.shiftKey || e.metaKey, raw: true }));
+      list.append(head);
+      members.forEach((m) => list.append(item(m, true)));
+    } else if (!c.groupId) list.append(item(c));
+  }
+  const sec = h('div', { class: 'sec' }, comps.length ? list : h('div', { class: 'empty-note', text: 'Noch leer. Ziehe eine Komponente in die 3D-Ansicht oder lade eine Vorlage (Datei → Neu).' }));
+  box.append(sectionTitle(`Szene · ${comps.length}`, sec, h('button', { class: 'btn', title: 'Alles auswählen', html: icon('focus', 13), onclick: (e) => { e.preventDefault(); select(comps.map((c) => c.id), { raw: true }); } })));
+
+  if (app.stls.length) {
+    const ul = h('ul', { class: 'tree' });
+    for (const name of app.stls) {
+      const li = h('li', {}, h('span', { html: icon('layers', 14) }), h('span', { class: 'lbl', text: name }));
+      const x = h('button', { class: 'btn icon', title: 'Entfernen', html: icon('close', 13), style: { width: '22px', height: '22px' } });
+      x.addEventListener('click', () => { viewer.removeStl(name); app.stls = app.stls.filter((n) => n !== name); renderTree(); });
+      li.append(x);
+      ul.append(li);
+    }
+    const opacity = h('input', { type: 'range', min: '0.15', max: '1', step: '0.05', value: '0.92', style: { width: '100%', accentColor: 'var(--accent)' } });
+    opacity.addEventListener('input', () => viewer.setStlOpacity(Number(opacity.value)));
+    box.append(sectionTitle('Gerüst-Vorschau (STL)', h('div', { class: 'sec' }, ul, h('div', { class: 'muted', text: 'Deckkraft', style: { margin: '8px 0 2px' } }), opacity)));
+  }
 }
-document.querySelectorAll('#view-buttons button').forEach((b) => { b.onclick = () => setView(b.dataset.view); });
+
+// ---------------------------------------------------------------- Kontextmenü
+function contextMenu(id, x, y) {
+  if (id && !app.selection.includes(id)) select([id]);
+  const comps = selectedComps();
+  if (!comps.length) {
+    popover({ x, y }, [
+      { head: 'Hinzufügen' },
+      ...['motherboard', 'gpu', 'psu', 'fan'].map((t) => ({ label: LIBRARY[t].label, icon: LIBRARY[t].icon, onClick: () => addComponent(t) })),
+      { sep: true },
+      { label: 'Alles zeigen', icon: 'focus', kbd: '0', onClick: () => viewer.view('iso') },
+    ]);
+    return;
+  }
+  const grouped = comps.some((c) => c.groupId);
+  popover({ x, y }, [
+    { head: comps.length > 1 ? `${comps.length} Objekte` : comps[0].label },
+    { label: 'Duplizieren', icon: 'copy', kbd: `${MOD}D`, onClick: app.duplicate },
+    comps.length > 1 ? { label: 'Gruppieren', icon: 'group', kbd: `${MOD}G`, onClick: app.group } : null,
+    grouped ? { label: 'Gruppe auflösen', icon: 'group', kbd: `⇧${MOD}G`, onClick: app.ungroup } : null,
+    comps.length === 1 ? { label: 'Als Vorlage speichern', icon: 'star', onClick: () => app.savePreset(comps[0]) } : null,
+    { sep: true },
+    { label: 'Um X drehen (90°)', icon: 'rotate', onClick: () => app.rotate90(0) },
+    { label: 'Um Y drehen (90°)', icon: 'rotate', onClick: () => app.rotate90(1) },
+    { label: 'Um Z drehen (90°)', icon: 'rotate', onClick: () => app.rotate90(2) },
+    { label: 'Auf den Boden', icon: 'floor', onClick: () => app.dropToFloor() },
+    { label: 'Fokussieren', icon: 'focus', kbd: 'F', onClick: app.focusSelection },
+    { sep: true },
+    { label: 'Löschen', icon: 'trash', kbd: '⌫', onClick: () => app.remove() },
+  ].filter(Boolean));
+}
+
+// ---------------------------------------------------------------- Toolbar & Leisten
+function setTab(tab) { prefs.tab = tab; savePrefs(); inspector.render(); }
+app.setTab = setTab;
+
+function applyTheme() {
+  const t = prefs.theme === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : prefs.theme;
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#111113' : '#eceef2';
+  viewer.setTheme(t === 'dark');
+  viewer.setComponents(app.state.components);
+  viewer.setSelection(app.selection);
+  $('#tb-theme').innerHTML = icon(t === 'dark' ? 'moon' : 'sun', 18);
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (prefs.theme === 'system') applyTheme(); });
+
+function applyPanels() {
+  document.body.classList.toggle('hide-left', prefs.hideLeft);
+  document.body.classList.toggle('hide-right', prefs.hideRight);
+  $('#tb-left').classList.toggle('on', !prefs.hideLeft);
+  $('#tb-right').classList.toggle('on', !prefs.hideRight);
+  const css = getComputedStyle(document.documentElement);
+  const l = prefs.hideLeft ? 0 : parseFloat(css.getPropertyValue('--panel-w-l')) + 12;
+  const r = prefs.hideRight ? 0 : parseFloat(css.getPropertyValue('--panel-w-r')) + 12;
+  viewer.setPanelInsets(l, r);
+}
+
+function setMode(mode) { prefs.mode = mode; viewer.setMode(mode); savePrefs(); renderToolbarState(); }
+function setSpace(space) { prefs.space = space; viewer.setSpace(space); savePrefs(); renderToolbarState(); }
+
+function renderToolbarState() {
+  $('#tb-mode').replaceChildren(segmented([
+    { value: 'translate', icon: 'move', label: 'Bewegen', title: 'Verschieben (W)' },
+    { value: 'rotate', icon: 'rotate', label: 'Drehen', title: 'Drehen (E)' },
+  ], prefs.mode, setMode));
+  $('#tb-space').replaceChildren(segmented([
+    { value: 'world', icon: 'globe', title: 'Weltachsen (Q)' },
+    { value: 'local', icon: 'axes', title: 'Lokale Achsen (Q)' },
+  ], prefs.space, setSpace));
+  const snapText = `${prefs.snap.move ? (prefs.snap.move === 20.32 ? 'Slot' : `${prefs.snap.move} mm`) : 'frei'} · ${prefs.snap.rot ? `${prefs.snap.rot}°` : 'frei'}`;
+  $('#tb-snap').innerHTML = `${icon('magnet', 16)}<span class="hide-narrow">${snapText}</span>`;
+}
+
+function setupToolbar() {
+  $('.logo').innerHTML = icon('tower', 17);
+  $('#tb-left').innerHTML = icon('sidebarL', 18);
+  $('#tb-right').innerHTML = icon('sidebarR', 18);
+  $('#tb-undo').innerHTML = icon('undo', 18);
+  $('#tb-redo').innerHTML = icon('redo', 18);
+  $('#tb-file').innerHTML = `${icon('open', 16)}<span>Datei</span>`;
+  $('#tb-layers').innerHTML = `${icon('layers', 16)}<span class="hide-narrow">Ebenen</span>`;
+  $('#tb-palette').innerHTML = icon('command', 18);
+  $('#tb-help').innerHTML = icon('keyboard', 18);
+  $('#tb-export').innerHTML = `${icon('export', 16)}<span>Exportieren</span>`;
+  $('#lib-search-wrap').insertAdjacentHTML('afterbegin', icon('search', 15));
+
+  const name = $('#project-name');
+  name.value = app.state.settings.name;
+  name.addEventListener('input', () => app.setSetting('name', name.value));
+  name.addEventListener('change', () => commit());
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
+
+  $('#tb-left').onclick = () => { prefs.hideLeft = !prefs.hideLeft; savePrefs(); applyPanels(); };
+  $('#tb-right').onclick = () => { prefs.hideRight = !prefs.hideRight; savePrefs(); applyPanels(); };
+  $('#tb-undo').onclick = undo;
+  $('#tb-redo').onclick = redo;
+  $('#tb-export').onclick = app.exportSpec;
+  $('#tb-palette').onclick = openPalette;
+  $('#tb-help').onclick = openShortcuts;
+  $('#tb-file').onclick = (e) => popover(e.currentTarget, [
+    { label: 'Neu aus Vorlage…', icon: 'plus', kbd: `${MOD}N`, onClick: openTemplates },
+    { label: 'Öffnen…', icon: 'open', kbd: `${MOD}O`, onClick: () => $('#file-json').click() },
+    { label: 'Speichern / Exportieren', icon: 'export', kbd: `${MOD}S`, onClick: app.exportSpec },
+    { sep: true },
+    { label: 'KI-Gerüst (STL) zur Vorschau laden…', icon: 'layers', onClick: () => $('#file-stl').click() },
+    { label: 'Bildschirmfoto (PNG)', icon: 'image', onClick: app.screenshot },
+    { sep: true },
+    { label: 'Skill für claude.ai herunterladen (ZIP)', icon: 'skill', onClick: app.downloadSkill },
+    { label: 'Meine Teile exportieren', icon: 'star', onClick: () => download('meine-teile.json', new Blob([exportPresets()], { type: 'application/json' })) },
+    { label: 'Meine Teile importieren…', icon: 'star', onClick: () => $('#file-presets').click() },
+  ]);
+  $('#tb-snap').onclick = (e) => {
+    const moves = [[0, 'Frei'], [1, '1 mm'], [5, '5 mm'], [10, '10 mm'], [20.32, 'PCIe-Slot (20,32 mm)']];
+    const rots = [[0, 'Frei'], [15, '15°'], [45, '45°'], [90, '90°']];
+    popover(e.currentTarget, [
+      { head: 'Verschieben' },
+      ...moves.map(([v, l]) => ({ label: l, checked: prefs.snap.move === v, onClick: () => { prefs.snap.move = v; applySnap(); } })),
+      { head: 'Drehen' },
+      ...rots.map(([v, l]) => ({ label: l, checked: prefs.snap.rot === v, onClick: () => { prefs.snap.rot = v; applySnap(); } })),
+    ]);
+  };
+  $('#tb-layers').onclick = (e) => layersMenu(e.currentTarget);
+  $('#tb-theme').onclick = (e) => popover(e.currentTarget, [
+    ...[['system', 'Wie System', 'globe'], ['light', 'Hell', 'sun'], ['dark', 'Dunkel', 'moon']].map(([v, l, i]) => ({ label: l, icon: i, checked: prefs.theme === v, onClick: () => { prefs.theme = v; savePrefs(); applyTheme(); } })),
+  ], { alignRight: true });
+  $('#issues-btn').onclick = () => { if (prefs.hideRight) { prefs.hideRight = false; savePrefs(); applyPanels(); } setTab('analysis'); };
+}
+
+const LAYER_LABELS = { holes: ['Schraublöcher & Öffnungen', 'board'], keepouts: ['Freiräume', 'keepout'], shell: ['Gehäusehülle', 'cube'], dims: ['Maße', 'ruler'], cables: ['Kabelwege', 'cable'], ports: ['Anschlüsse', 'usb'], air: ['Luftstrom', 'wind'] };
+function layersMenu(anchor) {
+  popover(anchor, [
+    { head: 'Anzeigen' },
+    ...Object.entries(LAYER_LABELS).map(([k, [l, i]]) => ({ label: l, icon: i, checked: prefs.layers[k], keepOpen: false, onClick: () => toggleLayer(k) })),
+  ], { alignRight: true });
+}
+function toggleLayer(k, v = !prefs.layers[k]) {
+  prefs.layers[k] = v; savePrefs();
+  viewer.setLayers(prefs.layers);
+  renderViewbar();
+}
+function applySnap() { viewer.setSnap(prefs.snap.move, prefs.snap.rot); savePrefs(); renderToolbarState(); }
+
+function renderViewbar() {
+  const bar = $('#viewbar');
+  bar.innerHTML = '';
+  const views = [['iso', 'Iso', '1'], ['front', 'Vorne', '2'], ['side', 'Seite', '3'], ['top', 'Oben', '4']];
+  for (const [v, l, k] of views) bar.append(h('button', { class: 'btn', title: `${l} (${k})`, text: l, onclick: () => viewer.view(v) }));
+  bar.append(h('button', { class: 'btn icon', title: 'Alles zeigen (0)', html: icon('focus', 17), onclick: () => viewer.view(null) }));
+  bar.append(h('div', { class: 'tb-sep' }));
+  const t = (key, ic, title, on, fn) => h('button', { class: `btn icon${on ? ' on' : ''}`, title, html: icon(ic, 17), onclick: fn });
+  bar.append(t('section', 'section', 'Schnittansicht (X)', app.section.enabled, () => toggleSection()));
+  bar.append(t('dims', 'ruler', 'Maße (M)', prefs.layers.dims, () => toggleLayer('dims')));
+  bar.append(t('cables', 'cable', 'Kabelwege (K)', prefs.layers.cables, () => toggleLayer('cables')));
+  bar.append(t('air', 'wind', 'Luftstrom', prefs.layers.air, () => toggleLayer('air')));
+  renderSectionbar();
+}
+
+function toggleSection(v = !app.section.enabled) {
+  app.section.enabled = v;
+  if (v && app.spec) {
+    const e = app.spec.derived.exterior_aabb;
+    app.section.value = r2((e.min[app.section.axis] + e.max[app.section.axis]) / 2);
+  }
+  viewer.setSection(app.section);
+  renderViewbar();
+}
+
+function renderSectionbar() {
+  $('#sectionbar')?.remove();
+  if (!app.section.enabled) return;
+  const e = app.spec?.derived.exterior_aabb || { min: [-300, -300, 0], max: [300, 300, 500] };
+  const s = app.section;
+  const range = h('input', { type: 'range', min: e.min[s.axis] - 5, max: e.max[s.axis] + 5, step: 1, value: s.value });
+  const val = h('span', { class: 'muted', text: `${Math.round(s.value)} mm`, style: { width: '60px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' } });
+  range.addEventListener('input', () => { s.value = Number(range.value); val.textContent = `${Math.round(s.value)} mm`; viewer.setSection(s); });
+  const bar = h('div', { id: 'sectionbar', class: 'glass' },
+    h('span', { html: icon('section', 16) }),
+    segmented([{ value: 0, label: 'X' }, { value: 1, label: 'Y' }, { value: 2, label: 'Z' }], s.axis, (a) => { s.axis = a; s.value = r2((e.min[a] + e.max[a]) / 2); viewer.setSection(s); renderSectionbar(); }, { small: true }),
+    range, val,
+    h('button', { class: `btn icon${s.flip ? ' on' : ''}`, title: 'Seite umkehren', html: icon('rotate', 15), onclick: () => { s.flip = !s.flip; viewer.setSection(s); renderSectionbar(); } }),
+    h('button', { class: 'btn icon', title: 'Schnitt beenden', html: icon('close', 15), onclick: () => toggleSection(false) }));
+  document.body.append(bar);
+}
+
+// ---------------------------------------------------------------- Dialoge
+function openTemplates(first = false) {
+  const grid = h('div', { class: 'tpl-grid' });
+  let close;
+  for (const [key, t] of Object.entries(TEMPLATES)) {
+    const card = h('button', { class: 'tpl', type: 'button' }, h('div', { class: 'tile', html: icon(t.icon, 22) }), h('div', { class: 'n', text: t.name }), h('div', { class: 'd', text: t.desc }));
+    card.addEventListener('click', async () => {
+      if (!first && app.state.components.length && !(await ask('Aktuelles Projekt ersetzen?', 'Nicht exportierte Änderungen gehen verloren. Rückgängig ist danach noch möglich.', 'Ersetzen'))) return;
+      close();
+      setProject(t.make());
+      if (key !== 'empty') toast(`Vorlage „${t.name}“ geladen. Ziehen, drehen, anpassen!`, 'wand');
+    });
+    grid.append(card);
+  }
+  const content = h('div', {},
+    h('h1', { text: first ? 'Willkommen beim PC-Case-Generator' : 'Neues Gehäuse' }),
+    h('p', { class: 'lead', text: 'Wähle eine Ausgangsform. Danach platzierst du die Teile, das Tool setzt Schraublöcher, prüft Kollisionen und erzeugt die JSON für die KI.' }),
+    grid,
+    h('div', { class: 'foot' },
+      h('span', { html: `Tipp: <kbd>${MOD}K</kbd> öffnet alle Befehle, <kbd>?</kbd> zeigt die Tastenkürzel.` }),
+      h('span', { style: { display: 'flex', gap: '8px' } },
+        button('Projekt öffnen…', 'open', () => { close(); $('#file-json').click(); }, 'tinted'),
+        first ? null : button('Abbrechen', null, () => close(), ''))));
+  close = sheet(content);
+}
+app.openTemplates = openTemplates;
+
+function openShortcuts() {
+  const k = [
+    ['Verschieben / Drehen', 'W / E'], ['Welt ↔ lokale Achsen', 'Q'], ['Mehrfachauswahl', '⇧ + Klick'], ['Einzelteil in Gruppe', '⌥ + Klick'],
+    ['Duplizieren', `${MOD}D`], ['Gruppieren / auflösen', `${MOD}G / ⇧${MOD}G`], ['Löschen', '⌫'], ['Alles auswählen', `${MOD}A`],
+    ['Fein verschieben', '← → ↑ ↓ (⇧ ×10)'], ['Höhe ändern', 'Bild↑ / Bild↓'], ['Fokus auf Auswahl', 'F'], ['Ansichten', '1 2 3 4 · 0'],
+    ['Schnittansicht', 'X'], ['Maße / Kabel', 'M / K'], ['Rückgängig / Wiederholen', `${MOD}Z / ⇧${MOD}Z`], ['Befehle', `${MOD}K`],
+    ['Exportieren', `${MOD}E / ${MOD}S`], ['Öffnen / Neu', `${MOD}O / ${MOD}N`], ['Panels ein/aus', '⌥1 / ⌥2'], ['Auswahl aufheben', 'Esc'],
+  ];
+  sheet(h('div', {}, h('h1', { text: 'Tastenkürzel' }), h('p', { class: 'lead', text: 'Rechtsklick auf ein Teil öffnet ein Kontextmenü, Doppelklick in der Szene-Liste fokussiert.' }),
+    h('div', { class: 'shortcuts' }, ...k.map(([a, b]) => h('div', {}, h('span', { text: a }), h('kbd', { text: b }))))));
+}
+
+function openPalette() {
+  const cmds = [
+    ...Object.entries(LIBRARY).map(([t, d]) => ({ label: `${d.label} hinzufügen`, hint: d.summary, icon: d.icon, run: () => addComponent(t) })),
+    ...loadPresets().filter((p) => LIBRARY[p.type]).map((p) => ({ label: `${p.name} hinzufügen`, hint: 'Meine Teile', icon: 'star', run: () => addComponent(p.type, { preset: p }) })),
+    ...Object.values(TEMPLATES).map((t) => ({ label: `Vorlage: ${t.name}`, hint: t.desc, icon: t.icon, run: async () => { if (!app.state.components.length || await ask('Projekt ersetzen?', 'Rückgängig bleibt möglich.', 'Ersetzen')) setProject(t.make()); } })),
+    { label: 'JSON exportieren', icon: 'export', kbd: `${MOD}E`, run: app.exportSpec },
+    { label: 'Projekt öffnen', icon: 'open', kbd: `${MOD}O`, run: () => $('#file-json').click() },
+    { label: 'Skill für claude.ai herunterladen', icon: 'skill', run: app.downloadSkill },
+    { label: 'KI-Gerüst (STL) laden', icon: 'layers', run: () => $('#file-stl').click() },
+    { label: 'Bildschirmfoto', icon: 'image', run: app.screenshot },
+    { label: 'Schnittansicht umschalten', icon: 'section', kbd: 'X', run: () => toggleSection() },
+    ...Object.entries(LAYER_LABELS).map(([k, [l, i]]) => ({ label: `${l} ${prefs.layers[k] ? 'ausblenden' : 'einblenden'}`, icon: i, run: () => toggleLayer(k) })),
+    { label: 'Ansicht: Iso', icon: 'cube', kbd: '1', run: () => viewer.view('iso') },
+    { label: 'Ansicht: Vorne', icon: 'cube', kbd: '2', run: () => viewer.view('front') },
+    { label: 'Ansicht: Seite', icon: 'cube', kbd: '3', run: () => viewer.view('side') },
+    { label: 'Ansicht: Oben', icon: 'cube', kbd: '4', run: () => viewer.view('top') },
+    { label: 'Tab: Gehäuse', icon: 'tower', run: () => setTab('case') },
+    { label: 'Tab: Fertigung', icon: 'printer', run: () => setTab('mfg') },
+    { label: 'Tab: Analyse', icon: 'thermo', run: () => setTab('analysis') },
+    { label: 'Darstellung: Dunkel', icon: 'moon', run: () => { prefs.theme = 'dark'; savePrefs(); applyTheme(); } },
+    { label: 'Darstellung: Hell', icon: 'sun', run: () => { prefs.theme = 'light'; savePrefs(); applyTheme(); } },
+    { label: 'Tastenkürzel anzeigen', icon: 'keyboard', kbd: '?', run: openShortcuts },
+  ];
+  if (app.selection.length) cmds.unshift(
+    { label: 'Auswahl duplizieren', icon: 'copy', kbd: `${MOD}D`, run: app.duplicate },
+    { label: 'Auswahl löschen', icon: 'trash', kbd: '⌫', run: () => app.remove() },
+    { label: 'Auswahl gruppieren', icon: 'group', kbd: `${MOD}G`, run: app.group },
+    { label: 'Auswahl auf den Boden', icon: 'floor', run: () => app.dropToFloor() },
+  );
+  palette(cmds);
+}
 
 // ---------------------------------------------------------------- Tastatur
+function nudge(axis, amount) {
+  const comps = selectedComps();
+  if (!comps.length) return;
+  comps.forEach((c) => { c.position[axis] = r2(c.position[axis] + amount); viewer.syncTransform(c); });
+  inspector.syncTransform();
+  clearTimeout(nudge.t); nudge.t = setTimeout(commit, 400);
+  scheduleDerived(80);
+}
+
 window.addEventListener('keydown', (e) => {
-  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-  const comp = findComp(selectedId);
+  const tag = document.activeElement?.tagName;
+  const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag);
+  const mod = e.metaKey || e.ctrlKey;
   const k = e.key.toLowerCase();
-  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
-  else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); }
-  else if ((e.ctrlKey || e.metaKey) && k === 'd' && comp) { e.preventDefault(); duplicate(comp); }
+  if (mod && k === 'k') { e.preventDefault(); openPalette(); return; }
+  if (mod && (k === 'e' || k === 's')) { e.preventDefault(); app.exportSpec(); return; }
+  if (mod && k === 'o') { e.preventDefault(); $('#file-json').click(); return; }
+  if (mod && k === 'n') { e.preventDefault(); openTemplates(); return; }
+  if (typing || document.querySelector('.backdrop')) return;
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (mod && k === 'y') { e.preventDefault(); redo(); }
+  else if (mod && k === 'd') { e.preventDefault(); app.duplicate(); }
+  else if (mod && k === 'g') { e.preventDefault(); e.shiftKey ? app.ungroup() : app.group(); }
+  else if (mod && k === 'a') { e.preventDefault(); select(app.state.components.map((c) => c.id), { raw: true }); }
+  else if (e.altKey && (e.code === 'Digit1' || e.code === 'Digit2')) { e.preventDefault(); const key = e.code === 'Digit1' ? 'hideLeft' : 'hideRight'; prefs[key] = !prefs[key]; savePrefs(); applyPanels(); }
+  else if (mod) return;
   else if (k === 'w') setMode('translate');
   else if (k === 'e') setMode('rotate');
-  else if (k === 'q') toggleSpace();
-  else if (k === 'f' && comp) focusOn(comp);
-  else if ((k === 'delete' || k === 'backspace') && comp) remove(comp);
-  else if (k === 'escape') select(null);
+  else if (k === 'q') setSpace(prefs.space === 'world' ? 'local' : 'world');
+  else if (k === 'f') app.focusSelection();
+  else if (k === 'x') toggleSection();
+  else if (k === 'm') toggleLayer('dims');
+  else if (k === 'k') toggleLayer('cables');
+  else if (k === '?' || (e.shiftKey && k === 'ß')) openShortcuts();
+  else if (['1', '2', '3', '4'].includes(k)) viewer.view(['iso', 'front', 'side', 'top'][Number(k) - 1]);
+  else if (k === '0') viewer.view(null);
+  else if (k === 'delete' || k === 'backspace') { e.preventDefault(); app.remove(); }
+  else if (k === 'escape') select([]);
+  else if (k.startsWith('arrow') && app.selection.length) {
+    e.preventDefault();
+    const step = (prefs.snap.move || 1) * (e.shiftKey ? 10 : 1);
+    if (k === 'arrowleft') nudge(0, -step); else if (k === 'arrowright') nudge(0, step);
+    else if (k === 'arrowup') nudge(1, step); else if (k === 'arrowdown') nudge(1, -step);
+  } else if ((k === 'pageup' || k === 'pagedown') && app.selection.length) {
+    e.preventDefault();
+    nudge(2, (k === 'pageup' ? 1 : -1) * (prefs.snap.move || 1) * (e.shiftKey ? 10 : 1));
+  }
+});
+
+// ---------------------------------------------------------------- Dateien & Drag-and-Drop
+$('#file-json').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (f) { try { openJsonText(await f.text(), f.name); } catch (err) { toast(`Konnte ${f.name} nicht öffnen: ${err.message}`, 'alert'); } }
+  e.target.value = '';
+});
+$('#file-stl').addEventListener('change', (e) => { app.loadStlFiles([...e.target.files]); e.target.value = ''; });
+$('#file-presets').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (f) { try { const n = importPresets(await f.text()); renderLibrary(); toast(`${n} Vorlagen importiert`, 'star'); } catch (err) { toast(err.message, 'alert'); } }
+  e.target.value = '';
+});
+
+const dropHint = $('#drop-hint');
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => { if (e.dataTransfer.types.includes('Files')) { dragDepth++; dropHint.classList.add('show'); dropHint.textContent = 'Projekt (.json) oder Gerüst (.stl) ablegen'; } });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; dropHint.classList.remove('show'); } });
+window.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+window.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  dragDepth = 0; dropHint.classList.remove('show');
+  const comp = e.dataTransfer.getData('application/x-pcg');
+  if (comp) {
+    const { type, presetId } = JSON.parse(comp);
+    const preset = presetId ? loadPresets().find((p) => p.id === presetId) : undefined;
+    addComponent(type, { preset, at: viewer.dropPoint(e.clientX, e.clientY) });
+    return;
+  }
+  const files = [...e.dataTransfer.files];
+  const stl = files.filter((f) => /\.stl$/i.test(f.name));
+  if (stl.length) app.loadStlFiles(stl);
+  const json = files.find((f) => /\.json$/i.test(f.name));
+  if (json) { try { openJsonText(await json.text(), json.name); } catch (err) { toast(`Konnte ${json.name} nicht öffnen: ${err.message}`, 'alert'); } }
 });
 
 // ---------------------------------------------------------------- Start
-renderLibrary();
-rebuildAll();
-pushHistory();
-setTimeout(() => setView(state.components.length ? 'iso' : 'fit'), 50);
+function renderAll() {
+  $('#project-name').value = app.state.settings.name;
+  renderLibrary();
+  renderTree();
+  inspector.render();
+  scheduleDerived(0);
+}
+
+$('#lib-search').addEventListener('input', renderLibrary);
+setupToolbar();
+renderToolbarState();
+viewer.setMode(prefs.mode);
+viewer.setSpace(prefs.space);
+viewer.setSnap(prefs.snap.move, prefs.snap.rot);
+viewer.setLayers(prefs.layers);
+applyTheme();
+applyPanels();
+renderViewbar();
+viewer.setComponents(app.state.components);
+commit();
+renderAll();
+setTimeout(() => viewer.view(app.state.components.length ? 'iso' : null, undefined, false), 30);
+if (!saved) setTimeout(() => openTemplates(true), 250);
+window.pcg = app; // für Tests und Neugierige

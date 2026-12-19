@@ -3,95 +3,81 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PC-Gehäuse planen: Komponenten in 3D platzieren, Schraublöcher automatisch, JSON für die KI exportieren." />
+  <meta name="theme-color" content="#eceef2" />
   <title>PC-Case-Generator</title>
-  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Crect x='10' y='5' width='12' height='22' rx='2' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='16' cy='11' r='2.5' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="src/ui/style.css" />
+  <script>
+    // Theme vor dem ersten Rendern setzen (kein Aufblitzen)
+    (function () {
+      var t = localStorage.getItem('pcg:theme');
+      if (!t || t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
 </head>
 <body>
-  <header id="topbar">
-    <div class="brand">PC-Case-Generator</div>
-    <div class="group">
-      <button id="btn-new" title="Neues Projekt">Neu</button>
-      <button id="btn-open" title="Projekt/Spec-JSON öffnen">Öffnen…</button>
-      <input type="file" id="file-input" accept=".json,application/json" hidden />
-      <select id="example-select" title="Beispiel laden">
-        <option value="">Beispiel laden…</option>
-        <option value="atx">ATX-Tower (Luftkühlung)</option>
-        <option value="itx">Mini-ITX SFF (Sandwich)</option>
-      </select>
+  <div id="viewport"></div>
+  <div id="labels"></div>
+  <div class="drop-hint" id="drop-hint">Hier ablegen</div>
+
+  <header id="toolbar" class="glass">
+    <div class="title">
+      <div class="logo" aria-hidden="true"></div>
+      <input id="project-name" aria-label="Projektname" spellcheck="false" />
     </div>
-    <div class="group">
-      <button id="btn-undo" title="Rückgängig (Strg+Z)">↶</button>
-      <button id="btn-redo" title="Wiederholen (Strg+Y)">↷</button>
-    </div>
-    <div class="group">
-      <button id="mode-translate" class="toggle active" title="Verschieben (W)">⇄ Verschieben</button>
-      <button id="mode-rotate" class="toggle" title="Drehen (E)">⟳ Drehen</button>
-      <button id="space-toggle" class="toggle" title="Welt/Lokal (Q)">Welt</button>
-      <label class="inline">Raster <select id="snap-move">
-        <option value="0">aus</option><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="10">10 mm</option><option value="20.32">Slot (20,32)</option>
-      </select></label>
-      <label class="inline">Winkel <select id="snap-rot">
-        <option value="0">frei</option><option value="15">15°</option><option value="45">45°</option><option value="90" selected>90°</option>
-      </select></label>
-    </div>
-    <div class="group">
-      <label class="inline"><input type="checkbox" id="show-holes" checked /> Löcher</label>
-      <label class="inline"><input type="checkbox" id="show-keepouts" checked /> Freiräume</label>
-      <label class="inline"><input type="checkbox" id="show-shell" checked /> Hülle</label>
-      <label class="inline"><input type="checkbox" id="show-air" /> Luftstrom</label>
-    </div>
-    <div class="group right">
-      <button id="btn-export" class="primary" title="JSON für die KI exportieren">JSON exportieren</button>
-    </div>
+    <button class="btn icon" id="tb-left" title="Bibliothek ein/aus (⌥1)"></button>
+    <button class="btn" id="tb-file" title="Datei"></button>
+    <div class="tb-sep"></div>
+    <button class="btn icon" id="tb-undo" title="Rückgängig (⌘Z)"></button>
+    <button class="btn icon" id="tb-redo" title="Wiederholen (⇧⌘Z)"></button>
+    <div class="tb-sep"></div>
+    <div id="tb-mode"></div>
+    <div id="tb-space"></div>
+    <button class="btn" id="tb-snap" title="Einrasten"></button>
+    <div class="spacer"></div>
+    <button class="btn" id="tb-layers" title="Ebenen"></button>
+    <button class="btn icon" id="tb-palette" title="Befehle (⌘K)"></button>
+    <button class="btn icon" id="tb-theme" title="Darstellung"></button>
+    <button class="btn icon" id="tb-help" title="Tastenkürzel (?)"></button>
+    <button class="btn primary" id="tb-export" title="JSON für die KI exportieren (⌘E)"></button>
+    <button class="btn icon" id="tb-right" title="Inspektor ein/aus (⌥2)"></button>
   </header>
 
-  <aside id="left">
-    <section>
-      <h2>Komponenten hinzufügen</h2>
-      <div id="library"></div>
-    </section>
-    <section>
-      <h2>Gehäuse</h2>
-      <div id="case-settings" class="form"></div>
-    </section>
-    <section>
-      <h2>Fertigung</h2>
-      <div id="mfg-settings" class="form"></div>
-      <div id="mfg-result" class="result"></div>
-    </section>
-  </aside>
-
-  <main id="viewport">
-    <div id="view-buttons">
-      <button data-view="iso">Iso</button>
-      <button data-view="front">Vorne</button>
-      <button data-view="side">Seite</button>
-      <button data-view="top">Oben</button>
-      <button data-view="fit">Alles</button>
+  <aside id="left" class="panel glass" aria-label="Bibliothek und Szene">
+    <div class="panel-head">
+      <label class="search" id="lib-search-wrap"><input id="lib-search" placeholder="Komponenten suchen" aria-label="Komponenten suchen" /></label>
     </div>
-    <div id="axis-legend"><span class="x">X Breite</span><span class="y">Y Tiefe</span><span class="z">Z Höhe</span></div>
-  </main>
-
-  <aside id="right">
-    <section>
-      <h2>Szene</h2>
-      <ul id="outliner"></ul>
-    </section>
-    <section id="props-section">
-      <h2>Eigenschaften</h2>
-      <div id="props" class="form"><p class="hint">Komponente anklicken oder links hinzufügen.</p></div>
-    </section>
+    <div class="scroll">
+      <div id="library"></div>
+      <div id="scene-tree"></div>
+    </div>
   </aside>
 
-  <footer id="status">
-    <span id="st-size"></span>
-    <span id="st-volume"></span>
-    <span id="st-mass"></span>
-    <span id="st-air"></span>
-    <span id="st-issues"></span>
-  </footer>
+  <aside id="right" class="panel glass" aria-label="Inspektor">
+    <div class="tabs" id="tabs"></div>
+    <div class="scroll"><div class="form" id="inspector"></div></div>
+  </aside>
 
-  <div id="issues-panel" hidden></div>
-  <script type="module" src="/src/main.js"></script>
+  <div id="viewbar" class="glass"></div>
+  <div id="stats" class="glass"></div>
+  <button id="issues-btn" class="glass" title="Prüfung anzeigen"></button>
+  <div id="toasts" aria-live="polite"></div>
+
+  <input type="file" id="file-json" accept=".json,application/json" hidden />
+  <input type="file" id="file-stl" accept=".stl" multiple hidden />
+  <input type="file" id="file-presets" accept=".json,application/json" hidden />
+
+  <noscript>Diese Seite braucht JavaScript.</noscript>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>
